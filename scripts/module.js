@@ -5,6 +5,13 @@ import { ArmyCalculator } from "./apps/army-calculator.js";
 
 export const ID = "tides-of-battle";
 
+/** Open the Army Calculator, or bring it to the front if it is already open. */
+function openCalculator() {
+  const open = foundry.applications.instances.get(ArmyCalculator.DEFAULT_OPTIONS.id);
+  if (open) return open.bringToFront();
+  return new ArmyCalculator().render({ force: true });
+}
+
 Hooks.once("init", () => {
   // Remembers what the GM last typed into the Army Calculator (this browser only).
   game.settings.register(ID, "calculator", { scope: "client", config: false, type: Object, default: {} });
@@ -19,9 +26,24 @@ Hooks.once("init", () => {
   });
 
   // For macros and other modules: game.modules.get("tides-of-battle").api
-  game.modules.get(ID).api = {
-    engine: Engine,
-    openCalculator: () => new ArmyCalculator().render({ force: true })
-  };
+  game.modules.get(ID).api = { engine: Engine, openCalculator };
   console.log(`${ID} | Ready to turn the tide.`);
+});
+
+// A button in the left toolbar, under Token Controls (the GM only).
+// v13+ passes the controls as an object keyed by name, each with its tools keyed by name.
+Hooks.on("getSceneControlButtons", controls => {
+  const tokens = controls?.tokens ?? (Array.isArray(controls) ? controls.find(c => c.name === "token") : null);
+  if (!tokens) return;
+  const tool = {
+    name: "tides-of-battle",
+    title: "TIDES.Toolbar.Open",
+    icon: "fa-solid fa-chess-rook",
+    order: 100,
+    button: true,
+    visible: game.user.isGM,
+    onChange: () => openCalculator()
+  };
+  if (Array.isArray(tokens.tools)) tokens.tools.push({ ...tool, onClick: tool.onChange });
+  else tokens.tools[tool.name] = tool;
 });

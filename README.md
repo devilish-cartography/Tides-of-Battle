@@ -14,7 +14,7 @@ https://github.com/devilish-cartography/Tides-of-Battle/releases/latest/download
 
 ## What's in this version (0.1.0)
 
-- **The Army Calculator.** Go to **Game Settings → Configure Settings → Tides of Battle → Open the Army Calculator**, describe both armies, and you'll see each army's:
+- **The Army Calculator.** Click the **rook** button in the left toolbar under **Token Controls** (GM only). It is also at **Game Settings → Configure Settings → Tides of Battle → Open the Army Calculator**. Describe both armies, and you'll see each army's:
   - HP, Morale and head count;
   - d20 bonus for the HP contest and for the Morale contest, with where each bonus comes from;
   - what your players will see of it (for example *Strong · Steady*).
