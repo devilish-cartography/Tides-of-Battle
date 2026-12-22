@@ -206,3 +206,28 @@
 .chat-message .tides-card-standing { margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(0, 0, 0, 0.2); }
 .chat-message .tides-card-standing div { display: flex; justify-content: space-between; gap: 6px; }
 .chat-message .tides-card-ended { margin: 6px 0 0; padding: 3px; text-align: center; font-weight: bold; background: rgba(0, 0, 0, 0.12); border-radius: 3px; }
+
+/* ---------------- The GM window: tabs ---------------- */
+.tides-of-battle.tides-gm .window-content {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+}
+.tides-gm .tides-tabs { grid-column: 1 / -1; display: flex; gap: 6px; border-bottom: 2px solid var(--tides-line); padding-bottom: 6px; }
+.tides-gm .tides-tab {
+  flex: 0 0 auto; width: auto; min-height: 34px; padding: 4px 22px;
+  font-size: 1.1em; font-weight: bold; color: var(--tides-ink-soft);
+  background: rgba(255, 250, 235, 0.35); border: 1px solid var(--tides-line); border-radius: 5px; cursor: pointer;
+}
+.tides-gm .tides-tab.active {
+  color: #fff; text-shadow: 0 1px 2px #000; border-color: transparent;
+  background-color: #6b4a2b; background-image: var(--rpg-ui-button-big, linear-gradient(#8a6038, #5a3c20)); background-size: 100% 100%;
+}
+.tides-gm .tides-battle-body { grid-column: 1 / -1; grid-row: 2; overflow-y: auto; min-height: 0; }
+.tides-gm .tides-armies { grid-column: 1; grid-row: 2; }
+.tides-gm .tides-results { grid-column: 2; grid-row: 2; }
+.tides-gm[data-tab="battle"] .tides-armies,
+.tides-gm[data-tab="battle"] .tides-results,
+.tides-gm[data-tab="armies"] .tides-battle-body { display: none; }
+.tides-of-battle .tides-preview-note { margin: 0; padding: 4px 8px; font-style: italic; color: var(--tides-ink-soft); background: rgba(47, 58, 74, 0.12); border-radius: 4px; }

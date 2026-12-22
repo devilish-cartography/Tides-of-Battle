@@ -1,79 +1,58 @@
-// The Army Calculator: the GM describes both armies and sees their HP, Morale and roll bonuses.
+// The GM's window (the rook button): a Battle tab to run the battle, and an Armies tab to describe and save armies.
 import * as E from "../engine/index.js";
+import { SPECIALIST_IDS, SITUATION_GROUPS, blankSide, exampleInput, toArmy, signed, savedArmies } from "./army-form.js";
+import { battleContext, BATTLE_ACTIONS } from "./battle-window.js";
+import { currentBattle } from "./battle-store.js";
 
 const ID = "tides-of-battle";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-const SPECIALIST_IDS = Object.keys(E.SPECIALISTS);
-const SITUATION_GROUPS = ["cause", "supply", "condition"];
-
-/** A blank side, in the form's own shape. */
-export function blankSide(isUs) {
-  return {
-    name: isUs ? "Our army" : "The enemy", kind: "living", isDefender: isUs,
-    untrained: 0, trained: 0, spec: Object.fromEntries(SPECIALIST_IDS.map(k => [k, 0])), necromancers: 0,
-    commanderName: "", cha: 0,
-    situation: { cause: "", supply: "", condition: "" },
-    prep: {}, speech: 0, def: {}, trait: {}
-  };
-}
-
-/** Test battle 1 from DESIGN.md, so the GM can see a worked example. */
-function exampleInput() {
-  const us = Object.assign(blankSide(true), {
-    name: "Millbrook village", untrained: 60, trained: 20, commanderName: "Mayor Oswin", cha: 2,
-    situation: { cause: "homes", supply: "", condition: "" }, prep: { builtPalisade: true }, def: { palisade: true }
-  });
-  us.spec.cavalry = 5;
-  const them = Object.assign(blankSide(false), {
-    name: "Raiders", untrained: 300, commanderName: "Warlord", cha: 1,
-    situation: { cause: "paid", supply: "", condition: "exhausted" }
-  });
-  return { us, them };
-}
-
-/** Form shape -> the engine's army input. */
-export function toArmy(side, isUs) {
-  const on = obj => Object.entries(obj ?? {}).filter(([, v]) => v).map(([k]) => k);
-  return {
-    name: side.name || (isUs ? "Our army" : "The enemy"),
-    kind: side.kind,
-    isDefender: isUs && !!side.isDefender,
-    troops: {
-      untrained: side.untrained, trained: side.trained,
-      specialists: SPECIALIST_IDS.map(kind => ({ kind, count: side.spec?.[kind] ?? 0 })).filter(s => s.count > 0)
-    },
-    necromancers: side.necromancers,
-    commander: side.commanderName || side.cha ? { name: side.commanderName, cha: side.cha } : null,
-    situation: Object.values(side.situation ?? {}).filter(Boolean),
-    preparation: on(side.prep), speech: side.speech,
-    defences: isUs ? on(side.def) : [],
-    traits: on(side.trait)
-  };
-}
-
-const signed = v => (v > 0 ? `+${v}` : `${v}`);
-
-/** Saved armies live in the world (GM only). Stored as { id: { id, name, side } }, side in the form's shape. */
-export function savedArmies() {
-  return Object.values(game.settings.get(ID, "armies") ?? {}).sort((a, b) => a.name.localeCompare(b.name));
-}
-
-export class ArmyCalculator extends HandlebarsApplicationMixin(ApplicationV2) {
+export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
-    id: "tides-army-calculator",
+    id: "tides-gm",
     tag: "form",
-    classes: ["tides-of-battle", "tides-calculator"],
-    window: { title: "TIDES.Calculator.Title", icon: "fa-solid fa-chess-rook", resizable: true },
-    position: { width: 980, height: 760 },
-    form: { handler: ArmyCalculator.#onChange, submitOnChange: true, closeOnSubmit: false },
-    actions: { example: ArmyCalculator.#onExample, clear: ArmyCalculator.#onClear, saveArmy: ArmyCalculator.#onSaveArmy, loadArmy: ArmyCalculator.#onLoadArmy, deleteArmy: ArmyCalculator.#onDeleteArmy }
+    classes: ["tides-of-battle", "tides-gm"],
+    window: { title: "TIDES.GM.Title", icon: "fa-solid fa-chess-rook", resizable: true },
+    position: { width: 1000, height: 780 },
+    form: { handler: GMWindow.#onChange, submitOnChange: true, closeOnSubmit: false },
+    actions: {
+      tab: GMWindow.#onTab,
+      example: GMWindow.#onExample, clear: GMWindow.#onClear,
+      saveArmy: GMWindow.#onSaveArmy, loadArmy: GMWindow.#onLoadArmy, deleteArmy: GMWindow.#onDeleteArmy,
+      // The battle buttons, each followed by a redraw of the Battle tab.
+      ...Object.fromEntries(Object.entries(BATTLE_ACTIONS).map(([name, fn]) => [name, async function (...args) {
+        await fn.apply(this, args);
+        this.render({ parts: ["battle"] });
+      }]))
+    }
   };
 
   static PARTS = {
+    tabs: { template: `modules/${ID}/templates/gm-tabs.hbs` },
+    battle: { template: `modules/${ID}/templates/battle.hbs`, scrollable: [""] },
     armies: { template: `modules/${ID}/templates/calculator-armies.hbs`, scrollable: [""] },
     results: { template: `modules/${ID}/templates/calculator-results.hbs`, scrollable: [""] }
   };
+
+  /** Open the GM window on a tab ("battle" or "armies"), or bring it to the front on that tab. */
+  static open(tab) {
+    const open = foundry.applications.instances.get(GMWindow.DEFAULT_OPTIONS.id);
+    if (open) {
+      if (tab) open.showTab(tab);
+      return open.bringToFront();
+    }
+    const win = new GMWindow();
+    if (tab) win.tab = tab;
+    return win.render({ force: true });
+  }
+
+  /** Redraw the Battle tab wherever the GM window is open (the battle setting changed). */
+  static refresh() {
+    foundry.applications.instances.get(GMWindow.DEFAULT_OPTIONS.id)?.render({ parts: ["battle"] });
+  }
+
+  /** Which tab is showing. */
+  tab = "battle";
 
   constructor(options) {
     super(options);
@@ -81,11 +60,35 @@ export class ArmyCalculator extends HandlebarsApplicationMixin(ApplicationV2) {
     this.input = saved?.us ? foundry.utils.mergeObject({ us: blankSide(true), them: blankSide(false) }, saved) : exampleInput();
   }
 
-  async _prepareContext(options) {
-    const ctx = await super._prepareContext(options);
-    ctx.sides = ["us", "them"].map(key => this.#sideForm(key));
-    ctx.results = this.#results();
+  /** Each part gets its own data (the Battle tab and the Armies tab both use "sides", meaning different things). */
+  async _preparePartContext(partId, context, options) {
+    const ctx = { ...(await super._preparePartContext(partId, context, options)) };
+    switch (partId) {
+      case "tabs":
+        ctx.tabs = ["battle", "armies"].map(id => ({ id, label: game.i18n.localize(`TIDES.GM.Tab.${id}`), icon: id === "battle" ? "fa-solid fa-khanda" : "fa-solid fa-chess-rook", active: id === this.tab }));
+        break;
+      case "battle": Object.assign(ctx, battleContext({ gm: true })); break;
+      case "armies": ctx.sides = ["us", "them"].map(key => this.#sideForm(key)); break;
+      case "results": ctx.results = this.#results(); break;
+    }
     return ctx;
+  }
+
+  /** Show a tab without redrawing anything. */
+  showTab(tab) {
+    this.tab = tab;
+    if (!this.element) return;
+    this.element.dataset.tab = tab;
+    this.element.querySelectorAll(".tides-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  }
+
+  _onRender(context, options) {
+    super._onRender?.(context, options);
+    this.showTab(this.tab);
+  }
+
+  static #onTab(event, target) {
+    this.showTab(target.dataset.tab);
   }
 
   #sideForm(key) {
@@ -137,6 +140,8 @@ export class ArmyCalculator extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Every change: store it, then redraw. A change of army type redraws the whole form (undead fields). */
   static async #onChange(event, form, formData) {
+    // Only changes on the Armies tab are stored. (The Battle tab's own boxes are read when its buttons are pressed.)
+    if (!event?.target?.closest?.(".tides-armies")) return;
     const data = foundry.utils.expandObject(formData.object);
     const kindChanged = ["us", "them"].some(k => data[k]?.kind !== this.input[k].kind);
     for (const k of ["us", "them"]) {
@@ -147,7 +152,10 @@ export class ArmyCalculator extends HandlebarsApplicationMixin(ApplicationV2) {
       this.input[k] = foundry.utils.mergeObject(blankSide(k === "us"), d);
     }
     await game.settings.set(ID, "calculator", this.input);
-    this.render({ parts: kindChanged ? ["armies", "results"] : ["results"] });
+    // With no battle running, the Battle tab's setup lists these armies, so it is redrawn too.
+    const parts = kindChanged ? ["armies", "results"] : ["results"];
+    if (!currentBattle()) parts.push("battle");
+    this.render({ parts });
   }
 
   /** The saved-army list beside the clicked button. */
@@ -180,7 +188,7 @@ export class ArmyCalculator extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Put a saved army into this side. Our army keeps its current defences. */
   static async #onLoadArmy(event, target) {
     const key = target.dataset.side;
-    const saved = (game.settings.get(ID, "armies") ?? {})[ArmyCalculator.#picked(target)];
+    const saved = (game.settings.get(ID, "armies") ?? {})[GMWindow.#picked(target)];
     if (!saved) return ui.notifications.warn(game.i18n.localize("TIDES.Saved.PickOne"));
     const side = foundry.utils.mergeObject(blankSide(key === "us"), foundry.utils.deepClone(saved.side));
     // Defences belong to the place, not the army: our side keeps its own; the enemy never has any.
@@ -192,7 +200,7 @@ export class ArmyCalculator extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static async #onDeleteArmy(event, target) {
-    const id = ArmyCalculator.#picked(target);
+    const id = GMWindow.#picked(target);
     const all = foundry.utils.deepClone(game.settings.get(ID, "armies") ?? {});
     if (!all[id]) return ui.notifications.warn(game.i18n.localize("TIDES.Saved.PickOne"));
     const ok = await foundry.applications.api.DialogV2.confirm({

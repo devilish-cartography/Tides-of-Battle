@@ -21,6 +21,12 @@ The game rules are in `DESIGN.md`, and all of them are decided. This file is abo
 ## 2. Build phases
 Each phase ends with something you can try in Foundry.
 
+**Status (22 Dec 2026):** v0.2.0 works on The Forge, and Fantasy RPG UI styles the ApplicationV2 windows. At the user's request, the windows were reorganised (v0.2.1):
+- **Rook (GM only):** `GMWindow` in `scripts/apps/gm-window.js`, with a **Battle** tab (`battle.hbs`, `BATTLE_ACTIONS`) and an **Armies** tab (the old calculator).
+- **Shield (everyone):** `PlayerView`, read-only. The GM sees the same view, as a preview.
+- Army helpers are in `army-form.js`.
+- **Phase 3:** the players' view lists the encounters and lets players choose which to go after. That needs a socket to send their choice to the GM, because players can't write world settings. Add `"socket": true` to module.json.
+
 **Status (21 Dec 2026, later):** Phase 2 is built too (v0.2.0, not yet released or tried on The Forge).
 - The battle window (`scripts/apps/battle-window.js`, `templates/battle.hbs`):
   - Setup chooses each side from the Army Calculator or the saved armies.

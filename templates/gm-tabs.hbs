@@ -1,0 +1,5 @@
+<nav class="tides-tabs">
+  {{#each tabs as |t|}}
+  <button type="button" class="tides-tab {{#if t.active}}active{{/if}}" data-action="tab" data-tab="{{t.id}}"><i class="{{t.icon}}"></i> {{t.label}}</button>
+  {{/each}}
+</nav>
