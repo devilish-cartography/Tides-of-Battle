@@ -4,31 +4,82 @@ Mass combat for Foundry VTT (v14, dnd5e) without rolling hundreds of dice.
 
 Each army has **HP** (how much fighting it can take) and **Morale** (how long it will keep fighting). Each round, two opposed d20 contests decide who loses HP and who loses Morale. Meanwhile, battlefield **encounters** (Threats, Opportunities and Twists) give the party something to do that changes the course of the fight. An army breaks when its Morale reaches 0. Undead fight until they are destroyed.
 
+**Contents:** [Install](#install) · [How To](#how-to) · [What's in this version](#whats-in-this-version-011) · [Troubleshooting](#troubleshooting)
+
 ## Install
 
-In Foundry (or The Forge), open **Add-on Modules → Install Module** and paste this manifest link:
+Paste this manifest link into Foundry or The Forge:
 
 ```
 https://github.com/devilish-cartography/Tides-of-Battle/releases/latest/download/module.json
 ```
 
-## What's in this version (0.1.1)
+1. On the **Setup** screen, open the **Add-on Modules** tab and click **Install Module**.
+2. Paste the link into the **Manifest URL** box at the bottom, then click **Install**.
+3. Launch your world and go to **Game Settings → Manage Modules**.
+4. Tick **Tides of Battle**, then click **Save Module Settings**.
 
-- **The Army Calculator.** Click the **rook** button in the left toolbar under **Token Controls** (GM only). It is also at **Game Settings → Configure Settings → Tides of Battle → Open the Army Calculator**. Describe both armies, and you'll see each army's:
-  - HP, Morale and head count;
-  - d20 bonus for the HP contest and for the Morale contest, with where each bonus comes from;
-  - what your players will see of it (for example *Strong · Steady*).
-- **The full rules engine**, available to macros as `game.modules.get("tides-of-battle").api.engine`. The battle window that uses it is coming next.
+The module needs the **dnd5e** system and Foundry **v14**.
 
-A macro to open the calculator:
+## How To
+
+### 1. Open the Army Calculator
+
+As the GM, click **Token Controls** in the left toolbar (the person icon at the top). Then click the **rook** (chess castle) button at the bottom of its tools.
+
+<!-- Screenshot: docs/images/toolbar-button.png, with a red arrow on the rook. -->
+
+You can also open it from **Game Settings → Configure Settings → Tides of Battle → Open the Army Calculator**.
+
+Players don't see the button. The calculator is for the GM.
+
+### 2. Describe both armies
+
+The window has two columns, **Our army** (left) and **The enemy** (right). Fill in each one:
+
+| Section | What to enter |
+|---|---|
+| **Name, Army type** | Choose *Undead horde* for undead. It then asks for the number of **Necromancers**, and Morale disappears, because undead fight until they are destroyed. |
+| **Troops** | How many of each kind fight. Untrained militia are farmers with spears. Trained militia are soldiers. Specialists (cavalry, mages, archers, siege engineers, healers) each add their own bonus. |
+| **Commander** | Their name and Charisma modifier. The Charisma modifier is added to every Morale roll while they stand. |
+| **Situation** | Why they fight, how well fed they are, and their condition. Each choice shows what it does to Morale. |
+| **Preparation** | What they did before the battle (built walls, drilled, scouted…), plus a rousing speech worth 0–2. Each adds to starting Morale. |
+| **Defences** (our army only) | Tick **We are defending this place**, then the walls, gatehouse, keep or temple you have. |
+| **Traits** | Special armies: Terrifying, Disciplined, Fanatical, Skittish or Mindless. |
+
+<!-- Screenshot: docs/images/calculator.png, with red arrows on the two columns and the results. -->
+
+To see a worked example, click **Load the example battle** (a village against 300 raiders). **Clear both armies** starts again. The calculator remembers what you last entered.
+
+### 3. Read the results
+
+The right-hand side updates as you type. Each army gets a card showing:
+
+- **HP, Morale and Soldiers.** HP is how much fighting the army can take. Morale is how long it will keep fighting: at 0 it breaks and flees. Soldiers is the head count.
+- **Where the Morale comes from.** Click it to see the breakdown.
+- **HP contest** and **Morale contest.** The bonus that army adds to its d20 in each contest, and what it's made of.
+- **Players see.** The words your players are shown instead of the numbers, for example *Strong · Steady* or *Battered · Wavering*.
+
+### 4. Use it from a macro (optional)
 
 ```js
 game.modules.get("tides-of-battle").api.openCalculator();
 ```
 
+## What's in this version (0.1.1)
+
+- **The Army Calculator**, with a button in the left toolbar.
+- **The full rules engine**, available to macros as `game.modules.get("tides-of-battle").api.engine`.
+- **Coming next:** the battle window, where you press **Clash**, roll the dice in chat, and watch both armies' bars move. After that: battlefield encounters for the party, saved armies, and reinforcements mid-battle.
+
 ## Looks
 
 The windows use the colours and images of **Fantasy RPG UI** (by Mouse0270) when that theme is active, and a plain parchment look when it isn't.
+
+## Troubleshooting
+
+- **No rook button:** make sure you're logged in as the GM and the module is ticked in **Manage Modules**. Click **Token Controls** first; the rook is one of its tools.
+- **The window shows an error message:** press **F12**, open the **Console** tab, and copy any red lines that mention `tides-of-battle` into an issue on this repository.
 
 ## For developers
 
