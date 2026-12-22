@@ -12,7 +12,7 @@ In Foundry (or The Forge), open **Add-on Modules → Install Module** and paste 
 https://github.com/devilish-cartography/Tides-of-Battle/releases/latest/download/module.json
 ```
 
-## What's in this version (0.1.0)
+## What's in this version (0.1.1)
 
 - **The Army Calculator.** Click the **rook** button in the left toolbar under **Token Controls** (GM only). It is also at **Game Settings → Configure Settings → Tides of Battle → Open the Army Calculator**. Describe both armies, and you'll see each army's:
   - HP, Morale and head count;
