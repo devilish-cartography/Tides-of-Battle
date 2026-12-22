@@ -155,3 +155,54 @@
 .tides-of-battle .tides-saved-row select { flex: 1 1 auto; }
 .tides-of-battle .tides-button.tides-small { min-height: 26px; padding: 2px 8px; font-size: 0.9em; white-space: nowrap; }
 .tides-of-battle .tides-button.tides-icon { padding: 2px 7px; }
+
+/* ---------------- The battle window ---------------- */
+.tides-of-battle.tides-battle .window-content { display: block; overflow-y: auto; }
+.tides-battle-body { display: flex; flex-direction: column; gap: 8px; }
+.tides-of-battle .tides-battle-head { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--tides-line); }
+.tides-of-battle .tides-battle-head h2 { margin: 0; border: none; font-size: 1.4em; color: var(--tides-ink); }
+.tides-of-battle .tides-round { font-weight: bold; font-size: 1.15em; color: var(--tides-accent); }
+.tides-of-battle .tides-armies-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tides-of-battle .tides-army { padding: 8px 10px; border: 1px solid var(--tides-line); border-radius: 6px; background: rgba(255, 250, 235, 0.5); min-width: 0; }
+.tides-of-battle .tides-meter { margin: 6px 0; }
+.tides-of-battle .tides-meter-label { display: flex; justify-content: space-between; font-size: 0.95em; }
+.tides-of-battle .tides-meter-label span { color: var(--tides-ink-soft); text-transform: uppercase; font-size: 0.85em; letter-spacing: 0.04em; }
+.tides-of-battle .tides-bar { height: 14px; border-radius: 7px; background: rgba(43, 29, 14, 0.18); overflow: hidden; border: 1px solid rgba(43, 29, 14, 0.35); }
+.tides-of-battle .tides-bar > div { height: 100%; width: var(--fill, 100%); transition: width 0.6s ease; }
+.tides-of-battle .tides-bar-hp > div { background: linear-gradient(#c0392b, #7a1f12); }
+.tides-of-battle .tides-bar-morale > div { background: linear-gradient(#d4a537, #8a6418); }
+.tides-of-battle .tides-bar-none > div { background: repeating-linear-gradient(45deg, #6b6b6b 0 6px, #4a4a4a 6px 12px); }
+.tides-of-battle .tides-gm-bonus { display: flex; justify-content: space-between; gap: 6px; margin-top: 6px; padding-top: 4px; border-top: 1px solid var(--tides-line); font-size: 0.9em; }
+.tides-of-battle .tides-adjust { display: flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 0.85em; color: var(--tides-ink-soft); flex-wrap: wrap; }
+.tides-of-battle .tides-adjust span { margin-left: 4px; }
+.tides-of-battle .tides-adjust span:first-child { margin-left: 0; }
+.tides-of-battle .tides-adjust .tides-button { min-width: 34px; }
+.tides-of-battle .tides-reinforce { display: flex; gap: 4px; margin-top: 6px; }
+.tides-of-battle .tides-reinforce select { flex: 1 1 auto; }
+.tides-of-battle .tides-last { padding: 4px 10px; border-left: 3px solid var(--tides-accent); background: rgba(255, 250, 235, 0.4); }
+.tides-of-battle .tides-last h4 { margin: 2px 0; border: none; }
+.tides-of-battle .tides-last p { margin: 2px 0; }
+.tides-of-battle .tides-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tides-of-battle .tides-button.tides-big { min-height: 44px; padding: 6px 26px; font-size: 1.25em; font-weight: bold; letter-spacing: 0.03em; }
+.tides-of-battle .tides-button.tides-clash { flex: 1 1 auto; }
+.tides-of-battle .tides-button:disabled { filter: grayscale(0.8) brightness(0.8); cursor: default; }
+.tides-of-battle .tides-ended { margin: 0; padding: 6px 10px; text-align: center; font-weight: bold; font-size: 1.2em; color: #fff; text-shadow: 0 1px 2px #000; border-radius: 4px; background: #555; }
+.tides-of-battle .tides-ended-win { background: #2e6b2e; }
+.tides-of-battle .tides-ended-loss { background: var(--tides-accent); }
+.tides-of-battle .tides-ledger-box summary { font-weight: bold; }
+.tides-of-battle .tides-ledger { max-height: 180px; overflow-y: auto; margin: 4px 0 0; padding-left: 0; list-style: none; font-size: 0.85em; color: var(--tides-ink-soft); }
+.tides-of-battle .tides-ledger li { padding: 1px 0; border-bottom: 1px dotted var(--tides-line); }
+.tides-of-battle .tides-ledger-round { display: inline-block; min-width: 2em; font-weight: bold; color: var(--tides-accent); }
+.tides-of-battle .tides-setup { display: flex; flex-direction: column; gap: 6px; }
+.tides-of-battle .tides-setup .tides-row { grid-template-columns: 9em 1fr; }
+
+/* ---------------- Chat cards ---------------- */
+.chat-message .tides-card { font-size: 0.95em; }
+.chat-message .tides-card-head { font-weight: bold; padding: 2px 6px; margin-bottom: 4px; color: #fff; text-shadow: 0 1px 2px #000; background: #7a1f12; border-radius: 3px; }
+.chat-message .tides-card-contest h4 { margin: 4px 0 2px; font-size: 0.95em; border-bottom: 1px solid rgba(0, 0, 0, 0.2); }
+.chat-message .tides-card-scores { display: flex; justify-content: space-between; gap: 4px; }
+.chat-message .tides-card-vs { opacity: 0.6; }
+.chat-message .tides-card-contest p { margin: 2px 0 4px; font-style: italic; }
+.chat-message .tides-card-standing { margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(0, 0, 0, 0.2); }
+.chat-message .tides-card-standing div { display: flex; justify-content: space-between; gap: 6px; }
+.chat-message .tides-card-ended { margin: 6px 0 0; padding: 3px; text-align: center; font-weight: bold; background: rgba(0, 0, 0, 0.12); border-radius: 3px; }

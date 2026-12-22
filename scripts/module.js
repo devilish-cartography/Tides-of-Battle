@@ -2,6 +2,7 @@
 // The rules live in ./engine (plain JavaScript, no Foundry code, tested with Node).
 import * as Engine from "./engine/index.js";
 import { ArmyCalculator, savedArmies, toArmy } from "./apps/army-calculator.js";
+import { BattleWindow } from "./apps/battle-window.js";
 
 export const ID = "tides-of-battle";
 
@@ -17,6 +18,17 @@ Hooks.once("init", () => {
   game.settings.register(ID, "calculator", { scope: "client", config: false, type: Object, default: {} });
   // Armies the GM has saved, kept in the world so they stay with the campaign.
   game.settings.register(ID, "armies", { scope: "world", config: false, type: Object, default: {} });
+  // The battle being fought. Every client redraws when it changes; players' windows open when a new battle starts.
+  let lastBattleId = null;
+  game.settings.register(ID, "battle", {
+    scope: "world", config: false, type: Object, default: {},
+    onChange: value => {
+      BattleWindow.refresh();
+      if (value?.id && value.id !== lastBattleId && !game.user.isGM) BattleWindow.open();
+      lastBattleId = value?.id ?? null;
+    }
+  });
+  Hooks.once("ready", () => { lastBattleId = game.settings.get(ID, "battle")?.id ?? null; });
 
   game.settings.registerMenu(ID, "calculatorMenu", {
     name: "TIDES.Calculator.Title",
@@ -31,6 +43,7 @@ Hooks.once("init", () => {
   game.modules.get(ID).api = {
     engine: Engine,
     openCalculator,
+    openBattle: () => BattleWindow.open(),
     armies: {
       /** Every saved army: [{ id, name, side }]. */
       list: savedArmies,
@@ -41,20 +54,19 @@ Hooks.once("init", () => {
   console.log(`${ID} | Ready to turn the tide.`);
 });
 
-// A button in the left toolbar, under Token Controls (the GM only).
+// Buttons in the left toolbar, under Token Controls: the battle (everyone) and the Army Calculator (GM only).
 // v13+ passes the controls as an object keyed by name, each with its tools keyed by name.
 Hooks.on("getSceneControlButtons", controls => {
   const tokens = controls?.tokens ?? (Array.isArray(controls) ? controls.find(c => c.name === "token") : null);
   if (!tokens) return;
-  const tool = {
-    name: "tides-of-battle",
-    title: "TIDES.Toolbar.Open",
-    icon: "fa-solid fa-chess-rook",
-    order: 100,
-    button: true,
-    visible: game.user.isGM,
-    onChange: () => openCalculator()
-  };
-  if (Array.isArray(tokens.tools)) tokens.tools.push({ ...tool, onClick: tool.onChange });
-  else tokens.tools[tool.name] = tool;
+  const tools = [
+    // The battle: everyone (players get a read-only view).
+    { name: "tides-of-battle-battle", title: "TIDES.Toolbar.Battle", icon: "fa-solid fa-shield-halved", order: 100, button: true, visible: true, onChange: () => BattleWindow.open() },
+    // The Army Calculator: the GM only.
+    { name: "tides-of-battle", title: "TIDES.Toolbar.Open", icon: "fa-solid fa-chess-rook", order: 101, button: true, visible: game.user.isGM, onChange: () => openCalculator() }
+  ];
+  for (const tool of tools) {
+    if (Array.isArray(tokens.tools)) tokens.tools.push({ ...tool, onClick: tool.onChange });
+    else tokens.tools[tool.name] = tool;
+  }
 });

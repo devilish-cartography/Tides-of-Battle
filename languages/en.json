@@ -44,7 +44,8 @@
       "Error": "Something in these armies couldn't be worked out. Check the browser console (F12) for details."
     },
     "Toolbar": {
-      "Open": "Tides of Battle: Army Calculator"
+      "Open": "Tides of Battle: Army Calculator",
+      "Battle": "Tides of Battle: Battle"
     },
     "Saved": {
       "Title": "Saved armies",
@@ -59,6 +60,61 @@
       "Replace": "An army called <b>{name}</b> is already saved. Replace it?",
       "ConfirmDelete": "Delete the saved army <b>{name}</b>? This can't be undone.",
       "Done": "Saved {name}."
+    },
+    "Name": "Tides of Battle",
+    "Battle": {
+      "Title": "Tides of Battle",
+      "Round": "Round",
+      "Commander": "Commander",
+      "Status": {
+        "slain": "slain",
+        "captured": "captured"
+      },
+      "Clash": "Clash!",
+      "ClashHint": "Roll both contests for this round, post them to chat, and move on to the next round.",
+      "Undo": "Undo",
+      "UndoHint": "Take back the last change (up to 10). Chat messages already posted stay in chat.",
+      "Undone": "The last change was undone.",
+      "End": "End battle",
+      "EndTitle": "End the battle",
+      "EndConfirm": "End this battle now? It will be cleared for everyone.",
+      "Close": "Close the battle",
+      "Reinforce": "Reinforce",
+      "ReinforceHint": "Bring the chosen saved army into this side. HP is recounted (damage taken is kept) and Morale rises by the recount, plus 1.",
+      "AdjustHint": "Change it by hand, for anything the rules don't cover.",
+      "LastRound": "Last Clash: round",
+      "Lost": "lost by",
+      "LullNext": "A lull in the fighting: the next Clash! won't roll.",
+      "Ledger": "Battle ledger (GM only)",
+      "SetupIntro": "Choose the two armies and start the battle. Players see the battle window too, with the enemy shown only in words.",
+      "NothingYet": "There are no armies yet. Open the Army Calculator, describe both armies (or save some), then come back here.",
+      "Name": "Battle name",
+      "DefaultName": "The battle",
+      "FromCalcUs": "Army Calculator, our army: {name}",
+      "FromCalcThem": "Army Calculator, the enemy: {name}",
+      "FromSaved": "Saved: {name}",
+      "DefencesNote": "Defences belong to the place: they come from the Army Calculator's Our army column.",
+      "Start": "Start the battle",
+      "PickBoth": "Choose an army for both sides.",
+      "NoTroops": "That army has no troops. Add some in the Army Calculator.",
+      "NoBattle": "No battle is being fought right now. When the GM starts one, it appears here."
+    },
+    "Card": {
+      "Round": "Round {n}",
+      "HPContest": "HP contest",
+      "MoraleContest": "Morale contest",
+      "Morale": "Morale",
+      "Tie": "A tie: nobody loses.",
+      "LosesHP": "{name}: −{n} HP.",
+      "LosesMorale": "{name}: −{n} Morale.",
+      "NoMoraleToLose": "{name} has no Morale to lose.",
+      "Lull": "A lull in the fighting: no Clash this round.",
+      "Victory": "Victory",
+      "Defeat": "Defeat",
+      "Draw": "Both sides fall",
+      "Begins": "The battle begins: <b>{us}</b> against <b>{them}</b>.",
+      "ReinforceUs": "Reinforcements! <b>{name}</b> join {side}: +{hp} HP, +{morale} Morale.",
+      "ReinforceThem": "Reinforcements! <b>{name}</b> join {side}."
     }
   }
 }

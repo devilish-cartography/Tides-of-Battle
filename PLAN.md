@@ -21,7 +21,17 @@ The game rules are in `DESIGN.md`, and all of them are decided. This file is abo
 ## 2. Build phases
 Each phase ends with something you can try in Foundry.
 
-**Status (21 Dec 2026):** Phases 0 and 1 are built.
+**Status (21 Dec 2026, later):** Phase 2 is built too (v0.2.0, not yet released or tried on The Forge).
+- The battle window (`scripts/apps/battle-window.js`, `templates/battle.hbs`):
+  - Setup chooses each side from the Army Calculator or the saved armies.
+  - **Clash!** (the user's name for the round button) rolls 4 Foundry Rolls (`clash-card.js`), runs `clash()` then `endRound()`, and posts a chat card.
+  - Also: Reinforce from saved armies, ±1 HP/Morale, Undo (10 steps, GM browser memory), End / Close.
+- The battle lives in the world setting `battle`. Its onChange redraws every client and opens the window on players' screens when a new battle starts.
+- Players see the enemy in words only. The enemy's bars snap to the word's band (100/75/50/25%).
+- **Phase 3 note:** the encounter draw goes between `clash()` and `endRound()` in the Clash! handler.
+- **Not yet done from Phase 2:** the "Battle" journal page type in PLAN §1. A world setting was used instead, for one battle at a time. Revisit it if the user wants several saved battles.
+
+**Earlier status:** Phases 0 and 1 are built.
 - The engine passes 22 Node tests.
 - The Army Calculator window shows the engine at work in Foundry.
 - Waiting on the user to install it on The Forge and try it.
