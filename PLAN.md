@@ -38,6 +38,7 @@ Each phase ends with something you can try in Foundry.
    - Create a battle and set up both armies.
    - Press **Clash** and see dice in chat and bars moving, until one side breaks or is destroyed.
    - Players watch live.
+   - **Reinforcements:** an "Add reinforcements" button for either side, which picks a saved army and applies `reinforce()` (DESIGN.md "Reinforcements and saved armies"). Saving and loading armies already works in the Army Calculator (v0.2.0); the engine rule and its tests are done.
 3. **Encounters**
    - The library, the draw after each Clash, and encounter cards.
    - Choosing a target, travel and shortcuts, and the three challenge types with Success, Partial or Failure.

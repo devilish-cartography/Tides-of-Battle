@@ -303,3 +303,48 @@ test("A full battle plays to a finish in a sensible number of rounds", () => {
   const avg = rounds / N;
   assert.ok(avg > 6 && avg < 20, `average ${avg} rounds`);
 });
+
+test("Reinforcements: HP recounted with damage kept, Morale max rises by the recount, +1 arrival boost", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  b.sides.us.hp = 20; b.sides.us.morale = 6;
+  const r = E.reinforce(b, "us", { name: "Lord Aldric's men", troops: { trained: 40 } });
+  assert.deepEqual(r, { hpGain: 13, moraleGain: 2, maxGain: 1 });
+  assert.equal(b.sides.us.hp0, 46);
+  assert.equal(b.sides.us.hp, 33);
+  assert.equal(b.sides.us.morale0, 11);
+  assert.equal(b.sides.us.morale, 8);
+  assert.equal(b.sides.us.troops.trained, 60);
+});
+
+test("Reinforcements: the arrival boost is capped at the new maximum", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  E.reinforce(b, "us", { troops: { untrained: 10 } });
+  assert.equal(b.sides.us.morale, b.sides.us.morale0);
+});
+
+test("Reinforcements: specialists merge by kind and change the roll bonuses", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  E.reinforce(b, "us", { troops: { specialists: [{ kind: "cavalry", count: 20 }, { kind: "mages", count: 4 }] } });
+  assert.deepEqual(b.sides.us.troops.specialists, [{ kind: "cavalry", count: 25 }, { kind: "mages", count: 4 }]);
+  assert.equal(E.clashBonuses(b).morale.us.total, 4); // CHA 2 + standard 1 + mages 1
+  assert.equal(E.clashBonuses(b).hp.them.total, 1); // 300 vs 109: outnumbering drops to +1
+});
+
+test("Reinforcements: officers join, a commander takes over only if none stands, undead gain HP and necromancers", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  E.reinforce(b, "us", { troops: { trained: 10 }, officers: [{ name: "Ser Vance", bonus: 4 }], commander: { name: "Lord Aldric", cha: 3 } });
+  assert.equal(b.sides.us.officers.length, 3);
+  assert.equal(b.sides.us.commander.name, "Mayor");
+  E.slayCommander(b, "us");
+  E.reinforce(b, "us", { troops: { trained: 10 }, commander: { name: "Lord Aldric", cha: 3 } });
+  assert.equal(b.sides.us.commander.name, "Lord Aldric");
+  assert.equal(b.sides.us.commander.status, "active");
+  const u = E.createBattle({ us: village(), them: horde(300, 3) });
+  const r = E.reinforce(u, "them", { troops: { untrained: 100 }, necromancers: 1 });
+  assert.equal(r.moraleGain, 0);
+  assert.equal(u.sides.them.morale, null);
+  assert.equal(u.sides.them.hp, 63 + 17);
+  assert.deepEqual(u.sides.them.necromancers, { start: 4, alive: 4 });
+  u.ended = { winner: "us" };
+  assert.throws(() => E.reinforce(u, "them", { troops: { untrained: 5 } }));
+});

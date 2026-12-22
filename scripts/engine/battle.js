@@ -1,7 +1,7 @@
 // Tides of Battle - the battle itself: Clash, encounters, travel, detachments, undead, end of round.
 // Plain JavaScript, no Foundry code. Every function changes the battle object it is given and writes to battle.ledger.
 // Dice are never rolled here: the caller passes the d20 results (Foundry Rolls in the module, random numbers in tests).
-import { buildArmy, hpRollBonus, moraleRollBonus, isMindless, hasWalls, activeDefences } from "./army.js";
+import { buildArmy, hpRollBonus, moraleRollBonus, isMindless, hasWalls, activeDefences, mergeTroops, armyHP, troopMorale } from "./army.js";
 import { ENCOUNTER_BY_ID, ENCOUNTERS, KIND_WEIGHTS } from "./encounters.js";
 import { BONUS_GAP_CAP, DETACHMENT_DC } from "./tables.js";
 
@@ -361,6 +361,51 @@ export function sendDetachment(b, officerId, uid, total) {
     if (o.isCommander && us.commander) { us.commander.status = "wounded"; log(b, "Our commander is wounded: the Charisma bonus is lost."); }
   }
   return { success: false, wounded: o.status === "wounded" };
+}
+
+// ---------------------------------------------------------------- reinforcements
+
+/** Morale the sight of allies arriving gives, on top of the recount. */
+export const REINFORCEMENT_ARRIVAL_BOOST = 1;
+
+/**
+ * Allies join a side mid-battle (DESIGN.md "Reinforcements").
+ * HP: recount the combined troops by the brackets, then keep the damage already taken.
+ * Morale: the maximum rises by the recount difference; current Morale rises by that plus 1, capped at the new maximum.
+ * Bonuses (trained share, specialists, outnumbering) follow from the combined troops on the next Clash.
+ * Arriving officers join the side; an arriving commander takes command only if the side has none standing.
+ * `input` has the same shape as an army for buildArmy (troops, officers, commander, necromancers).
+ */
+export function reinforce(b, side, input = {}) {
+  if (b.ended) throw new Error("The battle is over.");
+  const a = b.sides[side];
+  const before = a.troops;
+  const after = mergeTroops(before, input.troops);
+  const hpGain = armyHP(after) - armyHP(before);
+  a.troops = after;
+  a.hp0 += hpGain;
+  a.hp += hpGain;
+  let moraleGain = 0, maxGain = 0;
+  if (a.morale != null) {
+    maxGain = troopMorale(after) - troopMorale(before);
+    a.morale0 += maxGain;
+    const was = a.morale;
+    a.morale = Math.min(a.morale0, a.morale + maxGain + REINFORCEMENT_ARRIVAL_BOOST);
+    moraleGain = a.morale - was;
+  }
+  for (const o of input.officers ?? []) {
+    a.officers.push({ id: `officer${b.nextUid++}`, name: o.name ?? "Officer", bonus: Math.max(1, Math.min(5, Number(o.bonus) || 1)), isCommander: false, status: "ready" });
+  }
+  const cmd = input.commander;
+  if (cmd && (cmd.name || cmd.cha) && a.commander?.status !== "active") {
+    a.commander = { name: cmd.name ?? "", cha: Number(cmd.cha) || 0, status: "active" };
+    log(b, `${cmd.name || "A new commander"} takes command of ${a.name}.`);
+  }
+  const nec = Math.max(0, Math.floor(Number(input.necromancers) || 0));
+  if (nec && a.necromancers) { a.necromancers.start += nec; a.necromancers.alive += nec; }
+  log(b, `Reinforcements${input.name ? ` (${input.name})` : ""} join ${a.name}: +${hpGain} HP${a.morale != null ? `, +${moraleGain} Morale (maximum +${maxGain})` : ""}.`,
+    { type: "reinforce", side, hpGain, moraleGain, maxGain });
+  return { hpGain, moraleGain, maxGain };
 }
 
 // ---------------------------------------------------------------- leaders and necromancers

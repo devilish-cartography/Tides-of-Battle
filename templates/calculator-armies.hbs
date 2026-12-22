@@ -9,6 +9,16 @@
     <fieldset class="tides-side tides-side-{{side.key}}">
       <legend>{{side.heading}}</legend>
 
+      <div class="tides-saved-row">
+        <select class="tides-saved" aria-label="{{localize "TIDES.Saved.Title"}}">
+          <option value="">{{localize "TIDES.Saved.Choose"}}</option>
+          {{#each side.saved as |a|}}<option value="{{a.id}}">{{a.name}}</option>{{/each}}
+        </select>
+        <button type="button" class="tides-button tides-small" data-action="loadArmy" data-side="{{side.key}}" data-tooltip="{{localize "TIDES.Saved.LoadHint"}}"><i class="fa-solid fa-folder-open"></i> {{localize "TIDES.Saved.Load"}}</button>
+        <button type="button" class="tides-button tides-small" data-action="saveArmy" data-side="{{side.key}}" data-tooltip="{{localize "TIDES.Saved.SaveHint"}}"><i class="fa-solid fa-floppy-disk"></i> {{localize "TIDES.Saved.Save"}}</button>
+        <button type="button" class="tides-button tides-small tides-icon" data-action="deleteArmy" data-side="{{side.key}}" data-tooltip="{{localize "TIDES.Saved.DeleteHint"}}" aria-label="{{localize "TIDES.Saved.DeleteHint"}}"><i class="fa-solid fa-trash"></i></button>
+      </div>
+
       <div class="tides-row">
         <label>{{localize "TIDES.Calculator.Name"}}</label>
         <input type="text" name="{{side.key}}.name" value="{{side.s.name}}">

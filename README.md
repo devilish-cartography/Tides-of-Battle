@@ -4,7 +4,7 @@ Mass combat for Foundry VTT (v14, dnd5e) without rolling hundreds of dice.
 
 Each army has **HP** (how much fighting it can take) and **Morale** (how long it will keep fighting). Each round, two opposed d20 contests decide who loses HP and who loses Morale. Meanwhile, battlefield **encounters** (Threats, Opportunities and Twists) give the party something to do that changes the course of the fight. An army breaks when its Morale reaches 0. Undead fight until they are destroyed.
 
-**Contents:** [Install](#install) · [How To](#how-to) · [What's in this version](#whats-in-this-version-011) · [Troubleshooting](#troubleshooting)
+**Contents:** [Install](#install) · [How To](#how-to) · [What's in this version](#whats-in-this-version-020) · [Troubleshooting](#troubleshooting)
 
 ## Install
 
@@ -60,17 +60,36 @@ The right-hand side updates as you type. Each army gets a card showing:
 - **HP contest** and **Morale contest.** The bonus that army adds to its d20 in each contest, and what it's made of.
 - **Players see.** The words your players are shown instead of the numbers, for example *Strong · Steady* or *Battered · Wavering*.
 
-### 4. Use it from a macro (optional)
+### 4. Save armies for later
+
+At the top of each column is a **Saved armies** row:
+
+- **Save** stores the army in that column under its **Name**. Saving again under the same name asks before replacing it.
+- **Load:** choose a saved army from the list, then click **Load** to put it into that column.
+- The **trash can** deletes the chosen saved army, after asking.
+
+Saved armies stay in your world, so they're there next session, and players never see them. Defences belong to the place rather than the army: loading into **Our army** keeps the defences you've already ticked.
+
+Saved armies are also what you'll bring in as **reinforcements** mid-battle once the battle window arrives. When allies join a side:
+- its HP is recounted as one bigger army, keeping the damage already taken;
+- its maximum Morale rises by the recount;
+- its current Morale rises by that, plus 1 for the sight of allies arriving.
+
+### 5. Use it from a macro (optional)
 
 ```js
 game.modules.get("tides-of-battle").api.openCalculator();
+// Every saved army, and one as the rules engine's army input:
+game.modules.get("tides-of-battle").api.armies.list();
+game.modules.get("tides-of-battle").api.armies.get("Lord Aldric's Knights");
 ```
 
-## What's in this version (0.1.1)
+## What's in this version (0.2.0)
 
 - **The Army Calculator**, with a button in the left toolbar.
-- **The full rules engine**, available to macros as `game.modules.get("tides-of-battle").api.engine`.
-- **Coming next:** the battle window, where you press **Clash**, roll the dice in chat, and watch both armies' bars move. After that: battlefield encounters for the party, saved armies, and reinforcements mid-battle.
+- **Saved armies**: save, load and delete armies, kept in your world.
+- **The full rules engine**, including reinforcements, available to macros as `game.modules.get("tides-of-battle").api.engine`.
+- **Coming next:** the battle window, where you press **Clash**, roll the dice in chat, watch both armies' bars move, and bring in saved armies as reinforcements. After that: battlefield encounters for the party.
 
 ## Looks
 

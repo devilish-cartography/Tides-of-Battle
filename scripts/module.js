@@ -1,7 +1,7 @@
 // Tides of Battle - Foundry entry point.
 // The rules live in ./engine (plain JavaScript, no Foundry code, tested with Node).
 import * as Engine from "./engine/index.js";
-import { ArmyCalculator } from "./apps/army-calculator.js";
+import { ArmyCalculator, savedArmies, toArmy } from "./apps/army-calculator.js";
 
 export const ID = "tides-of-battle";
 
@@ -15,6 +15,8 @@ function openCalculator() {
 Hooks.once("init", () => {
   // Remembers what the GM last typed into the Army Calculator (this browser only).
   game.settings.register(ID, "calculator", { scope: "client", config: false, type: Object, default: {} });
+  // Armies the GM has saved, kept in the world so they stay with the campaign.
+  game.settings.register(ID, "armies", { scope: "world", config: false, type: Object, default: {} });
 
   game.settings.registerMenu(ID, "calculatorMenu", {
     name: "TIDES.Calculator.Title",
@@ -26,7 +28,16 @@ Hooks.once("init", () => {
   });
 
   // For macros and other modules: game.modules.get("tides-of-battle").api
-  game.modules.get(ID).api = { engine: Engine, openCalculator };
+  game.modules.get(ID).api = {
+    engine: Engine,
+    openCalculator,
+    armies: {
+      /** Every saved army: [{ id, name, side }]. */
+      list: savedArmies,
+      /** A saved army as the engine's army input (for buildArmy, createBattle or reinforce). */
+      get: name => { const a = savedArmies().find(x => x.id === name || x.name === name); return a ? toArmy(a.side, false) : null; }
+    }
+  };
   console.log(`${ID} | Ready to turn the tide.`);
 });
 

@@ -45,6 +45,20 @@
     },
     "Toolbar": {
       "Open": "Tides of Battle: Army Calculator"
+    },
+    "Saved": {
+      "Title": "Saved armies",
+      "Choose": "Saved armies…",
+      "Load": "Load",
+      "Save": "Save",
+      "LoadHint": "Put the chosen saved army into this column.",
+      "SaveHint": "Save this army under its Name, to load again later or bring in as reinforcements.",
+      "DeleteHint": "Delete the chosen saved army.",
+      "NeedName": "Give the army a Name before saving it.",
+      "PickOne": "Choose a saved army from the list first.",
+      "Replace": "An army called <b>{name}</b> is already saved. Replace it?",
+      "ConfirmDelete": "Delete the saved army <b>{name}</b>? This can't be undone.",
+      "Done": "Saved {name}."
     }
   }
 }

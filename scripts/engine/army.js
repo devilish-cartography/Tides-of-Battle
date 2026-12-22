@@ -31,6 +31,17 @@ export function militiaEquivalents(troops = {}) {
     + specialistCount(troops) * TROOPS.specialist.equivalents;
 }
 
+/** Two sets of troops added together (specialists matched by kind). */
+export function mergeTroops(a = {}, b = {}) {
+  const spec = new Map();
+  for (const s of [...(a.specialists ?? []), ...(b.specialists ?? [])]) spec.set(s.kind, (spec.get(s.kind) ?? 0) + n(s.count));
+  return {
+    untrained: n(a.untrained) + n(b.untrained),
+    trained: n(a.trained) + n(b.trained),
+    specialists: [...spec].filter(([, count]) => count > 0).map(([kind, count]) => ({ kind, count }))
+  };
+}
+
 /** Army HP from the HP brackets (rounded down). */
 export function armyHP(troops) {
   return Math.floor(bracketTotal(militiaEquivalents(troops), HP_BRACKETS));

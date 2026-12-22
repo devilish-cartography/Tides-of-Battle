@@ -8,7 +8,7 @@ const SPECIALIST_IDS = Object.keys(E.SPECIALISTS);
 const SITUATION_GROUPS = ["cause", "supply", "condition"];
 
 /** A blank side, in the form's own shape. */
-function blankSide(isUs) {
+export function blankSide(isUs) {
   return {
     name: isUs ? "Our army" : "The enemy", kind: "living", isDefender: isUs,
     untrained: 0, trained: 0, spec: Object.fromEntries(SPECIALIST_IDS.map(k => [k, 0])), necromancers: 0,
@@ -33,7 +33,7 @@ function exampleInput() {
 }
 
 /** Form shape -> the engine's army input. */
-function toArmy(side, isUs) {
+export function toArmy(side, isUs) {
   const on = obj => Object.entries(obj ?? {}).filter(([, v]) => v).map(([k]) => k);
   return {
     name: side.name || (isUs ? "Our army" : "The enemy"),
@@ -54,6 +54,11 @@ function toArmy(side, isUs) {
 
 const signed = v => (v > 0 ? `+${v}` : `${v}`);
 
+/** Saved armies live in the world (GM only). Stored as { id: { id, name, side } }, side in the form's shape. */
+export function savedArmies() {
+  return Object.values(game.settings.get(ID, "armies") ?? {}).sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export class ArmyCalculator extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "tides-army-calculator",
@@ -62,7 +67,7 @@ export class ArmyCalculator extends HandlebarsApplicationMixin(ApplicationV2) {
     window: { title: "TIDES.Calculator.Title", icon: "fa-solid fa-chess-rook", resizable: true },
     position: { width: 980, height: 760 },
     form: { handler: ArmyCalculator.#onChange, submitOnChange: true, closeOnSubmit: false },
-    actions: { example: ArmyCalculator.#onExample, clear: ArmyCalculator.#onClear }
+    actions: { example: ArmyCalculator.#onExample, clear: ArmyCalculator.#onClear, saveArmy: ArmyCalculator.#onSaveArmy, loadArmy: ArmyCalculator.#onLoadArmy, deleteArmy: ArmyCalculator.#onDeleteArmy }
   };
 
   static PARTS = {
@@ -90,6 +95,7 @@ export class ArmyCalculator extends HandlebarsApplicationMixin(ApplicationV2) {
       Object.entries(table).filter(([id]) => extra(id)).map(([id, d]) => ({ id, label: d.label, checked: !!picked?.[id] }));
     return {
       key, isUs, s,
+      saved: savedArmies().map(a => ({ id: a.id, name: a.name })),
       heading: game.i18n.localize(isUs ? "TIDES.Calculator.Us" : "TIDES.Calculator.Them"),
       undead: s.kind === "undead",
       specialists: SPECIALIST_IDS.map(id => ({ id, label: E.SPECIALISTS[id].label, value: s.spec?.[id] ?? 0 })),
@@ -142,6 +148,61 @@ export class ArmyCalculator extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     await game.settings.set(ID, "calculator", this.input);
     this.render({ parts: kindChanged ? ["armies", "results"] : ["results"] });
+  }
+
+  /** The saved-army list beside the clicked button. */
+  static #picked(target) {
+    return target.closest("fieldset")?.querySelector("select.tides-saved")?.value || "";
+  }
+
+  /** Save this side under its Name; saving again under the same name replaces it (after asking). */
+  static async #onSaveArmy(event, target) {
+    const key = target.dataset.side;
+    const side = this.input[key];
+    const name = (side.name || "").trim();
+    if (!name) return ui.notifications.warn(game.i18n.localize("TIDES.Saved.NeedName"));
+    const all = foundry.utils.deepClone(game.settings.get(ID, "armies") ?? {});
+    const existing = Object.values(all).find(a => a.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      const ok = await foundry.applications.api.DialogV2.confirm({
+        window: { title: game.i18n.localize("TIDES.Saved.Title") },
+        content: `<p>${game.i18n.format("TIDES.Saved.Replace", { name: foundry.utils.escapeHTML(existing.name) })}</p>`
+      });
+      if (!ok) return;
+    }
+    const id = existing?.id ?? foundry.utils.randomID();
+    all[id] = { id, name, side: foundry.utils.deepClone(side) };
+    await game.settings.set(ID, "armies", all);
+    ui.notifications.info(game.i18n.format("TIDES.Saved.Done", { name }));
+    this.render({ parts: ["armies"] });
+  }
+
+  /** Put a saved army into this side. Our army keeps its current defences. */
+  static async #onLoadArmy(event, target) {
+    const key = target.dataset.side;
+    const saved = (game.settings.get(ID, "armies") ?? {})[ArmyCalculator.#picked(target)];
+    if (!saved) return ui.notifications.warn(game.i18n.localize("TIDES.Saved.PickOne"));
+    const side = foundry.utils.mergeObject(blankSide(key === "us"), foundry.utils.deepClone(saved.side));
+    // Defences belong to the place, not the army: our side keeps its own; the enemy never has any.
+    if (key === "us") { side.isDefender = this.input.us.isDefender; side.def = foundry.utils.deepClone(this.input.us.def ?? {}); }
+    else { side.isDefender = false; side.def = {}; }
+    this.input[key] = side;
+    await game.settings.set(ID, "calculator", this.input);
+    this.render();
+  }
+
+  static async #onDeleteArmy(event, target) {
+    const id = ArmyCalculator.#picked(target);
+    const all = foundry.utils.deepClone(game.settings.get(ID, "armies") ?? {});
+    if (!all[id]) return ui.notifications.warn(game.i18n.localize("TIDES.Saved.PickOne"));
+    const ok = await foundry.applications.api.DialogV2.confirm({
+      window: { title: game.i18n.localize("TIDES.Saved.Title") },
+      content: `<p>${game.i18n.format("TIDES.Saved.ConfirmDelete", { name: foundry.utils.escapeHTML(all[id].name) })}</p>`
+    });
+    if (!ok) return;
+    delete all[id];
+    await game.settings.set(ID, "armies", all);
+    this.render({ parts: ["armies"] });
   }
 
   static async #onExample() {
