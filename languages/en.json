@@ -1,0 +1,43 @@
+{
+  "TIDES": {
+    "Calculator": {
+      "Title": "Tides of Battle: Army Calculator",
+      "Open": "Open the Army Calculator",
+      "Hint": "Describe two armies and see their HP, Morale and roll bonuses, worked out by the Tides of Battle rules.",
+      "Intro": "Describe both armies. HP, Morale and the d20 bonuses update as you type.",
+      "Example": "Load the example battle",
+      "Clear": "Clear both armies",
+      "Us": "Our army",
+      "Them": "The enemy",
+      "Name": "Name",
+      "Kind": "Army type",
+      "Living": "Living",
+      "Undead": "Undead horde",
+      "Necromancers": "Necromancers",
+      "Troops": "Troops",
+      "Untrained": "Untrained militia",
+      "Trained": "Trained militia",
+      "Commander": "Commander",
+      "Cha": "Charisma modifier",
+      "Situation": "Situation",
+      "Group": { "cause": "Cause", "supply": "Supplies", "condition": "Condition" },
+      "Preparation": "Preparation",
+      "Speech": "Rousing speech (0–2)",
+      "Defences": "Defences",
+      "Defending": "We are defending this place",
+      "Traits": "Traits",
+      "HP": "HP",
+      "Morale": "Morale",
+      "Soldiers": "Soldiers",
+      "NoMorale": "Undead and mindless armies have no Morale: they fight until destroyed.",
+      "NecroNote": "Each necromancer slain takes its share of the horde's HP with it.",
+      "WhereMorale": "Where the Morale comes from",
+      "HPRoll": "HP contest",
+      "MoraleRoll": "Morale contest",
+      "NoBonus": "No bonuses",
+      "Capped": "The bonus gap is capped at 8, so this counts as {n}.",
+      "PlayersSee": "Players see:",
+      "Error": "Something in these armies couldn't be worked out. Check the browser console (F12) for details."
+    }
+  }
+}

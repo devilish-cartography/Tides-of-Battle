@@ -1,0 +1,9 @@
+{
+  "name": "tides-of-battle",
+  "private": true,
+  "type": "module",
+  "description": "Development helper for the Tides of Battle Foundry module (tests only; not part of the module zip).",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}

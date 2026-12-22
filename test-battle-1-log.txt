@@ -1,0 +1,88 @@
+SETUP
+  Village: 60 untrained, 20 trained, 5 cavalry, behind a palisade, defending their homes.
+    HP 33 (120 militia equivalents). Morale 10 = troops 7 + homes 2 + palisade built 1.
+    HP roll bonus: palisade +2, trained +1, cavalry +2 = +5.  Morale roll bonus: commander CHA +2, standard +1 = +3.
+    Officers: Captain Hale (+3), Sergeant Brin (+1).
+  Raiders: 300 untrained after plunder, exhausted from a forced march.
+    HP 63. Morale 8 = troops 9 - exhausted 1.
+    HP roll bonus: outnumbering 3.5:1 +2.  Morale roll bonus: commander CHA +1, standard +1 = +2.
+
+ROUND 1   Village HP 33/33 Morale 10/10   |   Raiders HP 63/63 Morale 8/8
+  HP contest:     Village 5+5=10  vs  Raiders 19+2=21  -> Village -1 HP
+  Morale contest: Village 13+3=16  vs  Raiders 19+2=21  -> Village -1 Morale
+  Encounter: Assassins hunt the commander
+    Party sets out for "Assassins hunt the commander" - shortcut succeeds, travel 0 rd
+    The party resolves "Assassins hunt the commander": SUCCESS
+
+ROUND 2   Village HP 32/33 Morale 9/10   |   Raiders HP 63/63 Morale 8/8
+  HP contest:     Village 20+5=25  vs  Raiders 20+2=22  -> Raiders -1 HP
+  Morale contest: Village 11+3=14  vs  Raiders 10+2=12  -> Raiders -1 Morale
+  Encounter: Rally the troops (window 1 rd)
+    Party sets out for "Rally the troops" - travel 0 rd
+    The party resolves "Rally the troops": SUCCESS
+      Village rallied: Morale 10, +2 on next HP contest
+
+ROUND 3   Village HP 32/33 Morale 10/10   |   Raiders HP 62/63 Morale 7/8
+  HP contest:     Village 9+7=16  vs  Raiders 10+2=12  -> Raiders -1 HP
+  Morale contest: Village 18+3=21  vs  Raiders 8+2=10  -> Raiders -1 Morale
+  Encounter: Enemy commander spotted (window 2 rd)
+    Party sets out for "Enemy commander spotted" - travel 2 rd
+    Party en route to "Enemy commander spotted".
+
+ROUND 4   Village HP 32/33 Morale 10/10   |   Raiders HP 61/63 Morale 6/8
+  HP contest:     Village 8+5=13  vs  Raiders 4+2=6  -> Raiders -1 HP
+  Morale contest: Village 20+3=23  vs  Raiders 3+2=5  -> Raiders -1 Morale
+  Encounter: A gap in the line (window 1 rd)
+    Party arrives at "Enemy commander spotted".
+      "A gap in the line" window closes.
+
+ROUND 5   Village HP 32/33 Morale 10/10   |   Raiders HP 60/63 Morale 5/8
+  HP contest:     Village 3+5=8  vs  Raiders 3+2=5  -> Raiders -1 HP
+  Morale contest: Village 13+3=16  vs  Raiders 16+2=18  -> Village -1 Morale
+  Encounter: Flanking force
+    Party fighting at "Enemy commander spotted".
+
+ROUND 6   Village HP 32/33 Morale 9/10   |   Raiders HP 59/63 Morale 5/8
+  HP contest:     Village 19+5=24  vs  Raiders 6+5=11  -> Raiders -1 HP
+  Morale contest: Village 12+3=15  vs  Raiders 8+2=10  -> Raiders -1 Morale
+  Encounter: Archers on the ridge
+    Captain Hale leads a detachment against "Archers on the ridge" (-1 HP -> 31): 18 vs DC 15
+    Captain Hale resolves "Archers on the ridge": PARTIAL
+    The party resolves "Enemy commander spotted": SUCCESS
+      Raiders -2 Morale (commander slain) -> 2
+      Village +1 Morale -> 10
+
+ROUND 7   Village HP 31/33 Morale 10/10   |   Raiders HP 58/63 Morale 2/8
+  HP contest:     Village 4+5=9  vs  Raiders 18+2=20  -> Village -1 HP
+  Morale contest: Village 13+3=16  vs  Raiders 8+1=9  -> Raiders -1 Morale
+  Encounter: Parley flag
+      The raiders offer terms; the GM plays it out (here: refused).
+    Party sets out for "Flanking force" - shortcut succeeds, travel 0 rd
+    The party resolves "Flanking force": FAILURE
+      The archers are back on the ridge.
+
+ROUND 8   Village HP 30/33 Morale 10/10   |   Raiders HP 58/63 Morale 1/8
+  HP contest:     Village 12+5=17  vs  Raiders 10+4=14  -> Raiders -1 HP
+  Morale contest: Village 4+3=7  vs  Raiders 9+1=10  -> Village -1 Morale
+  Encounter: Breakthrough (troll)
+    Party sets out for "Breakthrough (troll)" - travel 0 rd
+    Captain Hale leads a detachment against "Archers on the ridge" (-1 HP -> 29): 19 vs DC 15
+    Captain Hale resolves "Archers on the ridge": PARTIAL
+    Party fighting at "Breakthrough (troll)".
+      Village -1 HP (troll loose) -> 28
+
+ROUND 9   Village HP 28/33 Morale 9/10   |   Raiders HP 57/63 Morale 1/8
+  HP contest:     Village 3+5=8  vs  Raiders 11+2=13  -> Village -1 HP
+  Morale contest: Village 15+3=18  vs  Raiders 18+1=19  -> Village -1 Morale
+  Encounter: Fire in the village
+    Captain Hale leads a detachment against "Fire in the village" (-1 HP -> 26): 16 vs DC 15
+    Captain Hale resolves "Fire in the village": PARTIAL
+    Sergeant Brin leads a detachment against "Fire in the village" (-1 HP -> 25): 18 vs DC 15
+    Sergeant Brin resolves "Fire in the village": PARTIAL
+    The party resolves "Breakthrough (troll)": SUCCESS
+      The archers are back on the ridge.
+
+ROUND 10   Village HP 25/33 Morale 8/10   |   Raiders HP 57/63 Morale 1/8
+  HP contest:     Village 10+5=15  vs  Raiders 16+4=20  -> Village -1 HP
+  Morale contest: Village 20+3=23  vs  Raiders 7+1=8  -> Raiders -1 Morale
+RESULT after 10 rounds: Raiders broke. Village lost 9 HP (~23 soldiers).
