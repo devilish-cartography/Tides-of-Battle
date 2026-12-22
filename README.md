@@ -75,10 +75,38 @@ Saved armies are also what you'll bring in as **reinforcements** mid-battle once
 - its maximum Morale rises by the recount;
 - its current Morale rises by that, plus 1 for the sight of allies arriving.
 
-### 5. Use it from a macro (optional)
+### 5. Fight the battle
+
+Click the **shield** button in the left toolbar, just above the rook, under **Token Controls**. That opens the battle window.
+
+**Starting a battle (GM):**
+1. Give the battle a name.
+2. Choose **Our army** and **The enemy**, either from what's in the Army Calculator or from your saved armies. Defences always come from the Army Calculator's *Our army* column, because they belong to the place being defended.
+3. Click **Start the battle**. The battle window opens on every player's screen.
+
+<!-- Screenshot: docs/images/battle-window.png, with red arrows on Clash!, Reinforce and the bars. -->
+
+**Each round (GM):**
+- Press **Clash!** to play the round. It does four things:
+  - rolls both contests with Foundry's dice (Dice So Nice shows them);
+  - posts the result to chat;
+  - moves the bars;
+  - moves on to the next round.
+
+  Press it whenever you're ready, whether or not the party is in the middle of something.
+- **Reinforce:** choose a saved army under either side, then click **Reinforce** to bring it in. That side's HP is recounted with the damage already taken kept, and its Morale rises by the recount plus 1. A chat card announces the arrival. For the enemy, it only names who arrived.
+- **−1 / +1** beside HP and Morale change them by hand, for anything the rules don't cover.
+- **Undo** takes back the last change (up to 10). Chat messages already posted stay in chat.
+- **End battle** clears the battle for everyone. When one side breaks or is destroyed, the window says so and the button becomes **Close the battle**.
+- **Battle ledger (GM only)** lists everything that has happened, with the numbers.
+
+**What players see:** the same window, read-only. They see their own army in numbers. The enemy appears only as words (*Strong*, *Bloodied*, *Battered*, *Crumbling* for HP; *Steady*, *Shaken*, *Wavering*, *Breaking* for Morale), and its bars only jump between those four steps. Chat cards follow the same rule.
+
+### 6. Use it from a macro (optional)
 
 ```js
 game.modules.get("tides-of-battle").api.openCalculator();
+game.modules.get("tides-of-battle").api.openBattle();
 // Every saved army, and one as the rules engine's army input:
 game.modules.get("tides-of-battle").api.armies.list();
 game.modules.get("tides-of-battle").api.armies.get("Lord Aldric's Knights");
@@ -86,10 +114,14 @@ game.modules.get("tides-of-battle").api.armies.get("Lord Aldric's Knights");
 
 ## What's in this version (0.2.0)
 
-- **The Army Calculator**, with a button in the left toolbar.
-- **Saved armies**: save, load and delete armies, kept in your world.
-- **The full rules engine**, including reinforcements, available to macros as `game.modules.get("tides-of-battle").api.engine`.
-- **Coming next:** the battle window, where you press **Clash**, roll the dice in chat, watch both armies' bars move, and bring in saved armies as reinforcements. After that: battlefield encounters for the party.
+- **The battle window:**
+  - Press **Clash!** each round: the dice are rolled in chat and the HP and Morale bars move, until one side breaks or is destroyed.
+  - Bring in saved armies as reinforcements, adjust by hand, and use Undo.
+  - Players watch live.
+- **Saved armies:** save, load and delete armies, kept in your world.
+- **The Army Calculator**, with its own button in the left toolbar.
+- **The full rules engine**, available to macros as `game.modules.get("tides-of-battle").api.engine`.
+- **Coming next:** battlefield encounters for the party (Threats, Opportunities and Twists), drawn after each Clash.
 
 ## Looks
 
@@ -97,7 +129,8 @@ The windows use the colours and images of **Fantasy RPG UI** (by Mouse0270) when
 
 ## Troubleshooting
 
-- **No rook button:** make sure you're logged in as the GM and the module is ticked in **Manage Modules**. Click **Token Controls** first; the rook is one of its tools.
+- **No shield or rook button:** make sure the module is ticked in **Manage Modules**, then click **Token Controls** first: both are among its tools. Only the GM sees the rook.
+- **Players can't see the battle:** the battle window opens for them when the GM starts a battle. They can also open it with the shield button.
 - **The window shows an error message:** press **F12**, open the **Console** tab, and copy any red lines that mention `tides-of-battle` into an issue on this repository.
 
 ## For developers

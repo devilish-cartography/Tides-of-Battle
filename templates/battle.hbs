@@ -1,0 +1,117 @@
+<div class="tides-battle-body">
+{{#if battle}}
+  <header class="tides-battle-head">
+    <h2>{{name}}</h2>
+    <span class="tides-round">{{localize "TIDES.Battle.Round"}} {{round}}</span>
+  </header>
+
+  {{#if ended}}<p class="tides-ended tides-ended-{{endedClass}}">{{ended}}</p>{{/if}}
+  {{#if lull}}<p class="tides-note">{{localize "TIDES.Battle.LullNext"}}</p>{{/if}}
+
+  <div class="tides-armies-row">
+    {{#each sides as |s|}}
+    <article class="tides-army tides-card-{{s.key}}">
+      <h3 class="tides-card-title">{{s.name}}</h3>
+
+      <div class="tides-meter">
+        <div class="tides-meter-label"><span>{{localize "TIDES.Calculator.HP"}}</span>
+          {{#if s.numbers}}<b>{{s.hp}} / {{s.hp0}}</b>{{else}}<b>{{s.words.hp}}</b>{{/if}}</div>
+        <div class="tides-bar tides-bar-hp" style="--fill: {{s.hpPct}}%"><div></div></div>
+      </div>
+      <div class="tides-meter">
+        <div class="tides-meter-label"><span>{{localize "TIDES.Calculator.Morale"}}</span>
+          {{#if s.hasMorale}}{{#if s.numbers}}<b>{{s.morale}} / {{s.morale0}}</b>{{else}}<b>{{s.words.morale}}</b>{{/if}}{{else}}<b>{{s.words.morale}}</b>{{/if}}</div>
+        <div class="tides-bar tides-bar-morale {{#unless s.hasMorale}}tides-bar-none{{/unless}}" style="--fill: {{s.moralePct}}%"><div></div></div>
+      </div>
+
+      {{#if s.numbers}}
+      <ul class="tides-parts">
+        <li><span>{{localize "TIDES.Calculator.Soldiers"}}</span><b>{{s.soldiers}}</b></li>
+        {{#if s.commander}}<li><span>{{localize "TIDES.Battle.Commander"}}</span><b>{{s.commander}}</b></li>{{/if}}
+        {{#if s.necromancers}}<li><span>{{localize "TIDES.Calculator.Necromancers"}}</span><b>{{s.necromancers}}</b></li>{{/if}}
+      </ul>
+      {{/if}}
+      {{#if ../isGM}}
+      <div class="tides-gm-bonus">
+        <span data-tooltip="{{s.hpTip}}">{{localize "TIDES.Calculator.HPRoll"}} <b>d20 {{s.hpBonus}}</b></span>
+        <span data-tooltip="{{s.moraleTip}}">{{localize "TIDES.Calculator.MoraleRoll"}} <b>d20 {{s.moraleBonus}}</b></span>
+      </div>
+      <div class="tides-adjust">
+        <span>{{localize "TIDES.Calculator.HP"}}</span>
+        <button type="button" class="tides-button tides-small" data-action="adjust" data-side="{{s.key}}" data-stat="hp" data-amount="-1" data-tooltip="{{localize "TIDES.Battle.AdjustHint"}}">−1</button>
+        <button type="button" class="tides-button tides-small" data-action="adjust" data-side="{{s.key}}" data-stat="hp" data-amount="1" data-tooltip="{{localize "TIDES.Battle.AdjustHint"}}">+1</button>
+        {{#if s.hasMorale}}
+        <span>{{localize "TIDES.Calculator.Morale"}}</span>
+        <button type="button" class="tides-button tides-small" data-action="adjust" data-side="{{s.key}}" data-stat="morale" data-amount="-1" data-tooltip="{{localize "TIDES.Battle.AdjustHint"}}">−1</button>
+        <button type="button" class="tides-button tides-small" data-action="adjust" data-side="{{s.key}}" data-stat="morale" data-amount="1" data-tooltip="{{localize "TIDES.Battle.AdjustHint"}}">+1</button>
+        {{/if}}
+      </div>
+      {{#unless ../ended}}
+      <div class="tides-reinforce">
+        <select aria-label="{{localize "TIDES.Battle.Reinforce"}}">
+          <option value="">{{localize "TIDES.Saved.Choose"}}</option>
+          {{#each ../saved as |a|}}<option value="{{a.id}}">{{a.name}}</option>{{/each}}
+        </select>
+        <button type="button" class="tides-button tides-small" data-action="reinforce" data-side="{{s.key}}" data-tooltip="{{localize "TIDES.Battle.ReinforceHint"}}"><i class="fa-solid fa-flag"></i> {{localize "TIDES.Battle.Reinforce"}}</button>
+      </div>
+      {{/unless}}
+      {{/if}}
+    </article>
+    {{/each}}
+  </div>
+
+  {{#if last}}
+  <section class="tides-last">
+    <h4>{{localize "TIDES.Battle.LastRound"}} {{last.round}}</h4>
+    {{#if last.lull}}<p>{{localize "TIDES.Card.Lull"}}</p>{{else}}
+    <p>{{localize "TIDES.Card.HPContest"}}: <b>{{last.hp.us}}</b> vs <b>{{last.hp.them}}</b> — {{#if last.hp.loser}}{{localize "TIDES.Battle.Lost"}} {{last.hp.loser}}{{else}}{{localize "TIDES.Card.Tie"}}{{/if}}</p>
+    <p>{{localize "TIDES.Card.MoraleContest"}}: <b>{{last.morale.us}}</b> vs <b>{{last.morale.them}}</b> — {{#if last.morale.loser}}{{localize "TIDES.Battle.Lost"}} {{last.morale.loser}}{{else}}{{localize "TIDES.Card.Tie"}}{{/if}}</p>
+    {{/if}}
+  </section>
+  {{/if}}
+
+  {{#if isGM}}
+  <footer class="tides-controls">
+    {{#if ended}}
+    <button type="button" class="tides-button tides-big" data-action="endBattle"><i class="fa-solid fa-flag-checkered"></i> {{localize "TIDES.Battle.Close"}}</button>
+    {{else}}
+    <button type="button" class="tides-button tides-big tides-clash" data-action="clash" data-tooltip="{{localize "TIDES.Battle.ClashHint"}}"><i class="fa-solid fa-khanda"></i> {{localize "TIDES.Battle.Clash"}}</button>
+    {{/if}}
+    <button type="button" class="tides-button" data-action="undo" {{#unless canUndo}}disabled{{/unless}} data-tooltip="{{localize "TIDES.Battle.UndoHint"}}"><i class="fa-solid fa-rotate-left"></i> {{localize "TIDES.Battle.Undo"}}</button>
+    {{#unless ended}}
+    <button type="button" class="tides-button" data-action="endBattle"><i class="fa-solid fa-xmark"></i> {{localize "TIDES.Battle.End"}}</button>
+    {{/unless}}
+  </footer>
+
+  <details class="tides-ledger-box">
+    <summary>{{localize "TIDES.Battle.Ledger"}}</summary>
+    <ol class="tides-ledger">
+      {{#each ledger as |l|}}<li><span class="tides-ledger-round">{{l.round}}</span> {{l.text}}</li>{{/each}}
+    </ol>
+  </details>
+  {{/if}}
+
+{{else}}
+  {{#if isGM}}
+  <section class="tides-setup">
+    <p class="tides-intro">{{localize "TIDES.Battle.SetupIntro"}}</p>
+    {{#if setup.empty}}
+    <p class="tides-note">{{localize "TIDES.Battle.NothingYet"}}</p>
+    {{else}}
+    <div class="tides-row"><label>{{localize "TIDES.Battle.Name"}}</label><input type="text" name="battleName" value="{{setup.name}}"></div>
+    <div class="tides-row"><label>{{localize "TIDES.Calculator.Us"}}</label>
+      <select name="usSource">{{#each setup.us as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}</select></div>
+    <div class="tides-row"><label>{{localize "TIDES.Calculator.Them"}}</label>
+      <select name="themSource">{{#each setup.them as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}</select></div>
+    <p class="tides-note">{{localize "TIDES.Battle.DefencesNote"}}</p>
+    {{/if}}
+    <footer class="tides-controls">
+      {{#unless setup.empty}}<button type="button" class="tides-button tides-big" data-action="start"><i class="fa-solid fa-flag"></i> {{localize "TIDES.Battle.Start"}}</button>{{/unless}}
+      <button type="button" class="tides-button" data-action="openCalculator"><i class="fa-solid fa-chess-rook"></i> {{localize "TIDES.Calculator.Open"}}</button>
+    </footer>
+  </section>
+  {{else}}
+  <p class="tides-intro">{{localize "TIDES.Battle.NoBattle"}}</p>
+  {{/if}}
+{{/if}}
+</div>
