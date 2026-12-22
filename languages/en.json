@@ -20,7 +20,11 @@
       "Commander": "Commander",
       "Cha": "Charisma modifier",
       "Situation": "Situation",
-      "Group": { "cause": "Cause", "supply": "Supplies", "condition": "Condition" },
+      "Group": {
+        "cause": "Cause",
+        "supply": "Supplies",
+        "condition": "Condition"
+      },
       "Preparation": "Preparation",
       "Speech": "Rousing speech (0–2)",
       "Defences": "Defences",
@@ -38,6 +42,9 @@
       "Capped": "The bonus gap is capped at 8, so this counts as {n}.",
       "PlayersSee": "Players see:",
       "Error": "Something in these armies couldn't be worked out. Check the browser console (F12) for details."
+    },
+    "Toolbar": {
+      "Open": "Tides of Battle: Army Calculator"
     }
   }
 }
