@@ -259,6 +259,13 @@ The O6 encounter (Reinforcements sighted) still works as written: the party esco
 - **Flexibility:** each encounter suggests a fight or a skill challenge, but the GM picks the actual monsters. Later, each entry can link to an Actor so the module can place tokens on the scene.
 - **In Foundry:** these become editable Roll Tables. Every draw and its result go in the Battle Ledger.
 
+### The order of a round in Foundry (21–22 Dec 2026)
+1. **Clash!** plays the two contests, then draws this round's encounter.
+2. The party chooses, travels and plays out encounters. The GM marks the outcomes.
+3. The **next Clash!** first ends the round: ongoing Threats strike, timers and Opportunity windows run, the party moves 1 round closer, and officers are ready again. Then it plays the next round.
+
+So an Opportunity with a 1-round window drawn in round 3 can be chosen until the GM presses Clash! for round 4.
+
 ### Engaging an encounter (Decided)
 1. **Choose:** the party picks **one** encounter to go after. Choosing is free, but reaching it is not instant.
 2. **Travel:** each encounter has a **distance** on its entry, which sets how long the party takes to get there. The battle keeps going meanwhile: Threats keep ticking, and the Clash keeps rolling.

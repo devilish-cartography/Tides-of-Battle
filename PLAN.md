@@ -21,7 +21,19 @@ The game rules are in `DESIGN.md`, and all of them are decided. This file is abo
 ## 2. Build phases
 Each phase ends with something you can try in Foundry.
 
-**Status (22 Dec 2026):** v0.2.0 works on The Forge, and Fantasy RPG UI styles the ApplicationV2 windows. At the user's request, the windows were reorganised (v0.2.1):
+**Status (22 Dec 2026, Phase 3 built, v0.3.0):**
+- **The round order** is in `playRound()`: it ends the last round (`advanceRound`), Clashes, and draws. The engine also has `takeShortcut` and `dismissEncounter`. All are tested (30 tests).
+- **Encounters** show in both windows (`battle.hbs`). Players click **Go after this** in the PlayerView; the click goes over the module socket (`"socket": true`) to the active GM's browser, which runs `applyPlayerChoice`.
+- **GM controls:** Go after this (for the party), Shortcut, Success / Partial / Failure, Send detachment (Foundry Roll, DC 14), Attack the other side (W5), Dismiss, Split the party, auto-draw on/off, Draw one now, and Add a specific encounter.
+  - O1 asks slay or capture. O6 asks for the HP.
+- **Officers:** 4 rows on the Armies tab (Our army).
+- **Not done yet:**
+  - encounter weights in settings (the defaults are 45/35/20);
+  - editable Roll Tables;
+  - the GM editing DCs per entry;
+  - a "Rejoin" for split groups.
+
+**Earlier status (22 Dec 2026):** v0.2.0 works on The Forge, and Fantasy RPG UI styles the ApplicationV2 windows. At the user's request, the windows were reorganised (v0.2.1):
 - **Rook (GM only):** `GMWindow` in `scripts/apps/gm-window.js`, with a **Battle** tab (`battle.hbs`, `BATTLE_ACTIONS`) and an **Armies** tab (the old calculator).
 - **Shield (everyone):** `PlayerView`, read-only. The GM sees the same view, as a preview.
 - Army helpers are in `army-form.js`.

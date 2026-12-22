@@ -59,6 +59,16 @@
         <input type="number" min="-5" max="10" step="1" name="{{side.key}}.cha" value="{{side.s.cha}}">
       </div>
 
+      {{#if side.isUs}}
+      <h4>{{localize "TIDES.Calculator.Officers"}} <i class="fa-solid fa-circle-info" data-tooltip="{{localize "TIDES.Calculator.OfficersHint"}}"></i></h4>
+      <div class="tides-officers">
+        {{#each side.officers as |o|}}
+        <input type="text" name="{{side.key}}.officers.{{o.i}}.name" value="{{o.name}}" placeholder="{{localize "TIDES.Calculator.OfficerName"}}">
+        <input type="number" min="1" max="5" step="1" name="{{side.key}}.officers.{{o.i}}.bonus" value="{{o.bonus}}" aria-label="{{localize "TIDES.Calculator.OfficerBonus"}}" data-tooltip="{{localize "TIDES.Calculator.OfficerBonus"}}">
+        {{/each}}
+      </div>
+      {{/if}}
+
       {{#unless side.undead}}
       <h4>{{localize "TIDES.Calculator.Situation"}}</h4>
       {{#each side.situation as |sit|}}

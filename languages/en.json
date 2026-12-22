@@ -41,7 +41,11 @@
       "NoBonus": "No bonuses",
       "Capped": "The bonus gap is capped at 8, so this counts as {n}.",
       "PlayersSee": "Players see:",
-      "Error": "Something in these armies couldn't be worked out. Check the browser console (F12) for details."
+      "Error": "Something in these armies couldn't be worked out. Check the browser console (F12) for details.",
+      "Officers": "Officers",
+      "OfficersHint": "Named NPC officers can lead detachments against encounters the party isn't handling. Officer bonus: +1 (a green sergeant) to +5 (a legendary general).",
+      "OfficerName": "Officer's name",
+      "OfficerBonus": "Officer bonus (+1 to +5)"
     },
     "Toolbar": {
       "GM": "Tides of Battle (GM): run the battle and set up armies",
@@ -71,7 +75,7 @@
         "captured": "captured"
       },
       "Clash": "Clash!",
-      "ClashHint": "Roll both contests for this round, post them to chat, and move on to the next round.",
+      "ClashHint": "Roll both contests for this round, post them to chat, and draw this round's encounter.",
       "Undo": "Undo",
       "UndoHint": "Take back the last change (up to 10). Chat messages already posted stay in chat.",
       "Undone": "The last change was undone.",
@@ -98,7 +102,8 @@
       "PickBoth": "Choose an army for both sides.",
       "NoTroops": "That army has no troops. Add some in the Army Calculator.",
       "NoBattle": "No battle is being fought right now. When the GM starts one, it appears here.",
-      "PreviewNote": "This is exactly what your players see. Run the battle from the rook button."
+      "PreviewNote": "This is exactly what your players see. Run the battle from the rook button.",
+      "ClashHintNext": "End this round (ongoing Threats strike, timers and windows run, the party travels), then play the next round."
     },
     "Card": {
       "Round": "Round {n}",
@@ -115,7 +120,14 @@
       "Draw": "Both sides fall",
       "Begins": "The battle begins: <b>{us}</b> against <b>{them}</b>.",
       "ReinforceUs": "Reinforcements! <b>{name}</b> join {side}: +{hp} HP, +{morale} Morale.",
-      "ReinforceThem": "Reinforcements! <b>{name}</b> join {side}."
+      "ReinforceThem": "Reinforcements! <b>{name}</b> join {side}.",
+      "Drawn": "Encounter on the field:",
+      "SetsOut": "<b>{party}</b> set out for <b>{name}</b>: {when}.{who}",
+      "Shortcut": "<b>{party}</b> take a shortcut to <b>{name}</b>: {when}.",
+      "Outcome": "<b>{name}</b>: {outcome}.",
+      "DetachWin": "<b>{officer}</b>'s detachment holds <b>{name}</b> off (a Partial, no losses).",
+      "DetachFail": "<b>{officer}</b>'s detachment is beaten back from <b>{name}</b>: our army loses 1 HP.",
+      "DetachWounded": "<b>{officer}</b>'s detachment is routed at <b>{name}</b>: our army loses 1 HP, and {officer} is wounded and out of the battle."
     },
     "GM": {
       "Title": "Tides of Battle (GM)",
@@ -124,6 +136,67 @@
         "armies": "Armies"
       },
       "ToArmies": "Go to the Armies tab"
+    },
+    "Enc": {
+      "Title": "Encounters on the field",
+      "Kind": {
+        "T": "Threat",
+        "O": "Opportunity",
+        "W": "Twist"
+      },
+      "Challenge": {
+        "fight": "Fight",
+        "skill": "Skill challenge",
+        "check": "Single check"
+      },
+      "Outcome": {
+        "success": "Success",
+        "partial": "Partial",
+        "failure": "Failure"
+      },
+      "PartyFree": "free to act",
+      "PartyOnWay": "on the way to {name}, arrives in {n} round(s)",
+      "PartyThere": "at {name}",
+      "ArrivesIn": "arrives in {n} round(s)",
+      "ThereNow": "there now",
+      "Paused": "Pushed back: returns in round {n}.",
+      "Strikes": "Strikes at the end of round {n} unless dealt with.",
+      "Burns": "Burns for {n} more round(s).",
+      "UntilTaken": "Open until taken.",
+      "WindowEnds": "Set out by the end of round {n}, or the chance is gone.",
+      "FallsOn": "It attacks {name}.",
+      "GoAfter": "Go after this",
+      "Shortcut": "Shortcut",
+      "ShortcutHint": "The GM approved a shortcut (a check, a spell, horses...): 1 round less to get there.",
+      "Detach": "Send detachment",
+      "DetachHint": "An officer leads soldiers against it: d20 + Officer bonus vs DC 14. Success counts as a Partial with no losses; failure costs 1 HP; failure by 5 or more wounds the officer.",
+      "DetachFlavor": "{officer} leads a detachment against {name} (DC {dc})",
+      "Officer": "Officer",
+      "Flip": "Attack the other side",
+      "DismissHint": "Take it off the field with no effect.",
+      "Split": "Split the party",
+      "SplitHint": "Add another group, so the party can take on two encounters at once.",
+      "GroupName": "Group {n}",
+      "GroupAdded": "A new group was added. Each group can go after its own encounter.",
+      "AutoDraw": "Draw an encounter after each Clash!",
+      "DrawNow": "Draw one now",
+      "Add": "Add",
+      "ChooseOne": "Add a specific encounter…",
+      "PickOne": "Choose an encounter from the list first.",
+      "PickOfficer": "Choose an officer first. Officers are set on the Armies tab, under Our army.",
+      "NoneEligible": "No encounter fits this battle right now.",
+      "NoneYet": "Encounters appear here after each Clash!",
+      "NoneNow": "Nothing on the field right now.",
+      "SlayOrCapture": "The party has the enemy commander. Slay them (enemy −2 Morale, us +1) or capture them (enemy −1 Morale, and a prisoner)?",
+      "Slay": "Slay",
+      "Capture": "Capture",
+      "HowManyHP": "How much HP do the reinforcements bring? (A Partial brings half.)",
+      "NoGM": "The GM isn't connected, so your choice can't be sent.",
+      "Sent": "Your choice was sent to the GM.",
+      "Done": {
+        "slay": "the commander is slain",
+        "capture": "the commander is captured"
+      }
     }
   }
 }

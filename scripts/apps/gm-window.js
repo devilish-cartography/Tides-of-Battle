@@ -1,6 +1,6 @@
 // The GM's window (the rook button): a Battle tab to run the battle, and an Armies tab to describe and save armies.
 import * as E from "../engine/index.js";
-import { SPECIALIST_IDS, SITUATION_GROUPS, blankSide, exampleInput, toArmy, signed, savedArmies } from "./army-form.js";
+import { SPECIALIST_IDS, SITUATION_GROUPS, OFFICER_ROWS, blankSide, exampleInput, toArmy, signed, savedArmies } from "./army-form.js";
 import { battleContext, BATTLE_ACTIONS } from "./battle-window.js";
 import { currentBattle } from "./battle-store.js";
 
@@ -98,6 +98,7 @@ export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       Object.entries(table).filter(([id]) => extra(id)).map(([id, d]) => ({ id, label: d.label, checked: !!picked?.[id] }));
     return {
       key, isUs, s,
+      officers: isUs ? Array.from({ length: OFFICER_ROWS }, (_, i) => ({ i, name: s.officers?.[i]?.name ?? "", bonus: s.officers?.[i]?.bonus ?? 1 })) : [],
       saved: savedArmies().map(a => ({ id: a.id, name: a.name })),
       heading: game.i18n.localize(isUs ? "TIDES.Calculator.Us" : "TIDES.Calculator.Them"),
       undead: s.kind === "undead",
@@ -149,6 +150,8 @@ export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       const d = data[k];
       for (const f of ["untrained", "trained", "necromancers", "cha", "speech"]) d[f] = Number(d[f]) || 0;
       for (const sp of SPECIALIST_IDS) d.spec[sp] = Number(d.spec?.[sp]) || 0;
+      // Officer rows come through as { 0: {...}, 1: {...} }: make them a list again.
+      if (d.officers) d.officers = Object.values(d.officers).map(o => ({ name: o?.name ?? "", bonus: Math.max(1, Math.min(5, Number(o?.bonus) || 1)) }));
       this.input[k] = foundry.utils.mergeObject(blankSide(k === "us"), d);
     }
     await game.settings.set(ID, "calculator", this.input);

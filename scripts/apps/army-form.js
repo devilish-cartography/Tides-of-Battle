@@ -4,6 +4,8 @@ import * as E from "../engine/index.js";
 const ID = "tides-of-battle";
 
 export const SPECIALIST_IDS = Object.keys(E.SPECIALISTS);
+/** How many officer rows the Armies tab offers. */
+export const OFFICER_ROWS = 4;
 export const SITUATION_GROUPS = ["cause", "supply", "condition"];
 
 /** A blank side, in the form's own shape. */
@@ -13,7 +15,8 @@ export function blankSide(isUs) {
     untrained: 0, trained: 0, spec: Object.fromEntries(SPECIALIST_IDS.map(k => [k, 0])), necromancers: 0,
     commanderName: "", cha: 0,
     situation: { cause: "", supply: "", condition: "" },
-    prep: {}, speech: 0, def: {}, trait: {}
+    prep: {}, speech: 0, def: {}, trait: {},
+    officers: Array.from({ length: OFFICER_ROWS }, () => ({ name: "", bonus: 1 }))
   };
 }
 
@@ -47,7 +50,8 @@ export function toArmy(side, isUs) {
     situation: Object.values(side.situation ?? {}).filter(Boolean),
     preparation: on(side.prep), speech: side.speech,
     defences: isUs ? on(side.def) : [],
-    traits: on(side.trait)
+    traits: on(side.trait),
+    officers: (side.officers ?? []).filter(o => (o?.name ?? "").trim()).map(o => ({ name: o.name.trim(), bonus: Number(o.bonus) || 1 }))
   };
 }
 
