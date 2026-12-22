@@ -1,24 +1,30 @@
 // The battle: what both windows show of it, the GM's actions on it, and the players' read-only view.
 // - battleContext(): the data for templates/battle.hbs. gm=false shows the enemy only in words.
-// - BATTLE_ACTIONS: the GM's buttons (Start, Clash!, Undo, Reinforce...), used by the GM window (gm-window.js).
-// - PlayerView: the shield button's window. Read-only; the GM can open it to see what players see.
+// - BATTLE_ACTIONS: the GM's buttons (Start, Clash!, Undo, encounters...), used by the GM window (gm-window.js).
+// - PlayerView: the shield button's window. Players see the battle and choose which encounter the party goes after.
+// - applyPlayerChoice(): runs on the GM's browser when a player chooses (sent over the module socket).
 import * as E from "../engine/index.js";
 import { toArmy, savedArmies } from "./army-form.js";
 import { currentBattle, saveBattle } from "./battle-store.js";
-import { rollClash, postClash, postNews, endText } from "./clash-card.js";
+import { rollClash, postClash, postNews, endText, encounterBlock } from "./clash-card.js";
 
 const ID = "tides-of-battle";
+export const SOCKET = `module.${ID}`;
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 const UNDO_LIMIT = 10;
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 const signed = v => (v > 0 ? `+${v}` : `${v}`);
+const t = (k, d) => (d ? game.i18n.format(`TIDES.${k}`, d) : game.i18n.localize(`TIDES.${k}`));
 const pct = (v, max) => (max > 0 ? Math.max(0, Math.min(100, Math.round((v / max) * 100))) : 0);
 // Players see the enemy only in words, so its bars fill to the word's band, never the exact fraction.
 const BAND_FILL = [100, 75, 50, 25];
 const bandPct = (word, table) => BAND_FILL[Math.max(0, table.findIndex(([, w]) => w === word))];
+const random = () => (CONFIG.Dice?.randomUniform ?? Math.random)();
 
 /** GM only: copies of the battle before each change, newest last (this browser, this session). */
 const history = [];
+
+// ---------------------------------------------------------------- what the windows show
 
 /** Template data for battle.hbs. `gm`: show the GM's numbers and controls. */
 export function battleContext({ gm }) {
@@ -32,6 +38,7 @@ export function battleContext({ gm }) {
   const bonus = E.clashBonuses(b);
   ctx.name = b.name;
   ctx.round = b.round;
+  ctx.clashed = b.clashedRound === b.round;
   ctx.ended = b.ended ? endText(b) : "";
   ctx.endedClass = b.ended ? (b.ended.winner === "us" ? "win" : b.ended.winner === "them" ? "loss" : "draw") : "";
   ctx.lull = b.lull;
@@ -48,7 +55,7 @@ export function battleContext({ gm }) {
       moralePct: a.morale == null ? 100 : numbers ? pct(a.morale, a.morale0) : bandPct(words.morale, E.DESCRIPTORS.morale),
       words,
       soldiers: E.headCount(a.troops),
-      commander: a.commander ? `${a.commander.name || game.i18n.localize("TIDES.Battle.Commander")}${a.commander.status !== "active" ? ` (${game.i18n.localize(`TIDES.Battle.Status.${a.commander.status}`)})` : ""}` : "",
+      commander: a.commander ? `${a.commander.name || t("Battle.Commander")}${a.commander.status !== "active" ? ` (${t(`Battle.Status.${a.commander.status}`)})` : ""}` : "",
       necromancers: a.necromancers ? `${a.necromancers.alive} / ${a.necromancers.start}` : "",
       hpBonus: gm ? signed(bonus.hp[key].counted) : "",
       moraleBonus: gm ? signed(bonus.morale[key].counted) : "",
@@ -64,19 +71,66 @@ export function battleContext({ gm }) {
       morale: last.morale ? { us: last.morale.totals.us, them: last.morale.totals.them, loser: last.morale.loser ? b.sides[last.morale.loser].name : "" } : null
     };
   }
+  Object.assign(ctx, encounterContext(b, gm));
   if (gm) ctx.ledger = b.ledger.slice(-40).reverse().map(l => ({ round: l.round, text: l.text }));
   return ctx;
+}
+
+/** The encounters on the board, the party's groups, and (for the GM) officers and the encounter picker. */
+function encounterContext(b, gm) {
+  const parties = b.parties.map(p => {
+    const e = p.target ? b.encounters.find(x => x.uid === p.target) : null;
+    let status = t("Enc.PartyFree");
+    if (e) status = p.travel > 0 ? t("Enc.PartyOnWay", { name: e.name, n: p.travel }) : t("Enc.PartyThere", { name: e.name });
+    return { id: p.id, name: p.name, status, busy: !!e };
+  });
+  const multi = parties.length > 1;
+  const officers = b.sides.us.officers.filter(o => o.status === "ready").map(o => ({ id: o.id, name: o.name, bonus: o.bonus }));
+  const encounters = E.activeEncounters(b).map(e => {
+    const def = E.ENCOUNTER_BY_ID[e.id];
+    const party = b.parties.find(p => p.target === e.uid);
+    const lines = [];
+    if (party) lines.push(party.travel > 0 ? t("Enc.PartyOnWay", { name: party.name, n: party.travel }) : t("Enc.PartyThere", { name: party.name }));
+    if (e.status === "paused") lines.push(t("Enc.Paused", { n: e.pausedUntil }));
+    if (def.timer && e.fireRound != null && e.status !== "paused") lines.push(t("Enc.Strikes", { n: e.fireRound }));
+    if (e.id === "T4" && e.ticks) lines.push(t("Enc.Burns", { n: e.ticks }));
+    if (def.kind === "O" && !party) lines.push(def.window == null ? t("Enc.UntilTaken") : t("Enc.WindowEnds", { n: e.drawnRound + def.window - 1 }));
+    if (e.id === "W5") lines.push(t("Enc.FallsOn", { name: b.sides[e.target].name }));
+    const canChoose = !!def.challenge && e.status !== "paused" && !(e.id === "W5" && e.target !== "us");
+    return {
+      uid: e.uid, id: e.id, name: def.name, text: def.text, kind: def.kind,
+      kindLabel: t(`Enc.Kind.${def.kind}`),
+      meta: [def.distance != null ? E.DISTANCE_LABELS[def.distance] : null, def.challenge ? t(`Enc.Challenge.${def.challenge}`) : null].filter(Boolean).join(" · "),
+      lines,
+      canChoose,
+      choosers: canChoose ? parties.filter(p => !b.parties.find(x => x.id === p.id && x.target === e.uid)).map(p => ({ id: p.id, name: p.name })) : [],
+      multi,
+      // GM controls
+      enRoute: !!party && party.travel > 0,
+      partyId: party?.id ?? "",
+      canResolve: gm && def.challenge && e.status !== "paused" && !(party && party.travel > 0),
+      canDetach: gm && def.detachable && e.status === "open" && officers.length > 0 && !(e.id === "W5" && e.target !== "us"),
+      isW5: e.id === "W5"
+    };
+  });
+  const out = { encounters, parties, multi, hasEncounters: encounters.length > 0 };
+  if (gm) {
+    out.officers = officers;
+    out.autoDraw = b.autoDraw !== false;
+    out.addable = E.ENCOUNTERS.filter(d => E.isEligible(b, d)).map(d => ({ id: d.id, label: `${t(`Enc.Kind.${d.kind}`)}: ${d.name}` }));
+  }
+  return out;
 }
 
 function setupContext() {
   const calc = game.settings.get(ID, "calculator") ?? {};
   const sources = [];
-  if (calc.us) sources.push({ value: "calc:us", label: game.i18n.format("TIDES.Battle.FromCalcUs", { name: calc.us.name || "?" }) });
-  if (calc.them) sources.push({ value: "calc:them", label: game.i18n.format("TIDES.Battle.FromCalcThem", { name: calc.them.name || "?" }) });
-  for (const a of savedArmies()) sources.push({ value: `saved:${a.id}`, label: game.i18n.format("TIDES.Battle.FromSaved", { name: a.name }) });
+  if (calc.us) sources.push({ value: "calc:us", label: t("Battle.FromCalcUs", { name: calc.us.name || "?" }) });
+  if (calc.them) sources.push({ value: "calc:them", label: t("Battle.FromCalcThem", { name: calc.them.name || "?" }) });
+  for (const a of savedArmies()) sources.push({ value: `saved:${a.id}`, label: t("Battle.FromSaved", { name: a.name }) });
   const pick = want => sources.map(s => ({ ...s, selected: s.value === want }));
   return {
-    name: calc.us?.name && calc.them?.name ? `${calc.us.name} vs ${calc.them.name}` : game.i18n.localize("TIDES.Battle.DefaultName"),
+    name: calc.us?.name && calc.them?.name ? `${calc.us.name} vs ${calc.them.name}` : t("Battle.DefaultName"),
     us: pick("calc:us"), them: pick("calc:them"), empty: sources.length === 0
   };
 }
@@ -88,15 +142,37 @@ function source(value) {
   return (game.settings.get(ID, "armies") ?? {})[ref]?.side ?? null;
 }
 
-/** Change the battle: remember the old state for Undo, apply, save. */
+// ---------------------------------------------------------------- changing the battle (GM)
+
+/** Change the battle: remember the old state for Undo, apply, save. Rule errors become a warning and change nothing. */
 async function change(fn) {
   const b = currentBattle();
   if (!b) return null;
-  history.push(foundry.utils.deepClone(b));
+  const before = foundry.utils.deepClone(b);
+  let out;
+  try {
+    out = await fn(b);
+  } catch (err) {
+    ui.notifications.warn(err.message);
+    return null;
+  }
+  history.push(before);
   if (history.length > UNDO_LIMIT) history.shift();
-  const out = await fn(b);
   await saveBattle(b);
   return { b, out };
+}
+
+/** The encounter a button belongs to. */
+const encounterOf = (b, target) => b.encounters.find(e => e.uid === target.closest("[data-uid]")?.dataset.uid);
+
+/** A player (or the GM for them) chooses an encounter for a group of the party. Runs on the GM's browser. */
+export async function applyPlayerChoice({ uid, partyId, userName }) {
+  const res = await change(b => E.engage(b, partyId || "party", uid));
+  if (!res) return;
+  const { b, out: party } = res;
+  const e = b.encounters.find(x => x.uid === uid);
+  const when = party.travel ? t("Enc.ArrivesIn", { n: party.travel }) : t("Enc.ThereNow");
+  await postNews(b, t("Card.SetsOut", { party: esc(party.name), name: esc(e.name), when, who: userName ? ` (${esc(userName)})` : "" }));
 }
 
 /** The GM's battle buttons. Called as ApplicationV2 actions: `this` is the window. */
@@ -105,35 +181,45 @@ export const BATTLE_ACTIONS = {
     const el = this.element;
     const usSide = source(el.querySelector("[name=usSource]")?.value ?? "");
     const themSide = source(el.querySelector("[name=themSource]")?.value ?? "");
-    if (!usSide || !themSide) return ui.notifications.warn(game.i18n.localize("TIDES.Battle.PickBoth"));
+    if (!usSide || !themSide) return ui.notifications.warn(t("Battle.PickBoth"));
     // Defences belong to the place: they always come from the Armies tab's "Our army" column.
     const calcUs = game.settings.get(ID, "calculator")?.us;
     const us = toArmy({ ...usSide, isDefender: calcUs?.isDefender ?? usSide.isDefender, def: calcUs?.def ?? usSide.def }, true);
     const them = toArmy(themSide, false);
-    if (!E.headCount(us.troops) || !E.headCount(them.troops)) return ui.notifications.warn(game.i18n.localize("TIDES.Battle.NoTroops"));
-    const name = (el.querySelector("[name=battleName]")?.value || "").trim() || game.i18n.localize("TIDES.Battle.DefaultName");
+    if (!E.headCount(us.troops) || !E.headCount(them.troops)) return ui.notifications.warn(t("Battle.NoTroops"));
+    const name = (el.querySelector("[name=battleName]")?.value || "").trim() || t("Battle.DefaultName");
     const b = E.createBattle({ name, us, them });
     b.id = foundry.utils.randomID();
+    b.autoDraw = true;
     history.length = 0;
     await saveBattle(b);
-    await postNews(b, game.i18n.format("TIDES.Card.Begins", { us: esc(b.sides.us.name), them: esc(b.sides.them.name) }));
+    await postNews(b, t("Card.Begins", { us: esc(b.sides.us.name), them: esc(b.sides.them.name) }));
   },
 
+  /** Clash!: end the last round (if it was played), roll both contests, then draw this round's encounter. */
   async clash() {
     const b0 = currentBattle();
     if (!b0 || b0.ended) return;
     const button = this.element.querySelector("[data-action=clash]");
     if (button) button.disabled = true;
     try {
-      // Roll first (outside the change), so a failed roll changes nothing.
-      const { natural, rolls } = b0.lull ? { natural: null, rolls: [] } : await rollClash(b0);
+      // Work out the round's start on a copy, so the dice show this round's real bonuses.
+      const preview = E.advanceRound(foundry.utils.deepClone(b0));
+      if (preview.ended) {
+        // The end of the last round finished the battle (a Threat struck): no Clash.
+        const res = await change(b => E.advanceRound(b));
+        if (res) await postNews(res.b, esc(endText(res.b)));
+        return;
+      }
+      const { natural, rolls } = preview.lull ? { natural: null, rolls: [] } : await rollClash(preview);
+      const draw = b0.autoDraw !== false ? { kindRoll: random(), pickRoll: random() } : null;
       const res = await change(b => {
-        const result = E.clash(b, natural);
-        b.lastClash = result.skipped ? { round: b.round, lull: true } : { round: result.round, hp: { totals: result.hp.totals, loser: result.hp.loser }, morale: { totals: result.morale.totals, loser: result.morale.loser } };
-        if (!b.ended) E.endRound(b);
-        return result;
+        const out = E.playRound(b, natural, draw);
+        const r = out.result;
+        b.lastClash = r.skipped ? { round: b.round, lull: true } : { round: r.round, hp: { totals: r.hp.totals, loser: r.hp.loser }, morale: { totals: r.morale.totals, loser: r.morale.loser } };
+        return out;
       });
-      if (res) await postClash(res.b, res.out, rolls);
+      if (res) await postClash(res.b, res.out.result, rolls, res.out.drawn);
     } finally {
       if (button) button.disabled = false;
     }
@@ -143,14 +229,14 @@ export const BATTLE_ACTIONS = {
     const prev = history.pop();
     if (!prev) return;
     await saveBattle(prev);
-    ui.notifications.info(game.i18n.localize("TIDES.Battle.Undone"));
+    ui.notifications.info(t("Battle.Undone"));
   },
 
   async endBattle() {
     const b = currentBattle();
     if (!b) return;
     if (!b.ended) {
-      const ok = await DialogV2.confirm({ window: { title: game.i18n.localize("TIDES.Battle.EndTitle") }, content: `<p>${game.i18n.localize("TIDES.Battle.EndConfirm")}</p>` });
+      const ok = await DialogV2.confirm({ window: { title: t("Battle.EndTitle") }, content: `<p>${t("Battle.EndConfirm")}</p>` });
       if (!ok) return;
     }
     history.length = 0;
@@ -161,17 +247,17 @@ export const BATTLE_ACTIONS = {
     const side = target.dataset.side;
     const pickEl = target.closest(".tides-reinforce")?.querySelector("select");
     const saved = (game.settings.get(ID, "armies") ?? {})[pickEl?.value];
-    if (!saved) return ui.notifications.warn(game.i18n.localize("TIDES.Saved.PickOne"));
+    if (!saved) return ui.notifications.warn(t("Saved.PickOne"));
     const input = toArmy(saved.side, false);
-    if (!E.headCount(input.troops)) return ui.notifications.warn(game.i18n.localize("TIDES.Battle.NoTroops"));
+    if (!E.headCount(input.troops)) return ui.notifications.warn(t("Battle.NoTroops"));
     const res = await change(b => E.reinforce(b, side, { ...input, name: saved.name }));
     if (!res) return;
     const { b, out } = res;
     const joined = esc(b.sides[side].name);
     // Players learn of our reinforcements in numbers, the enemy's only in words.
     const text = side === "us"
-      ? game.i18n.format("TIDES.Card.ReinforceUs", { name: esc(saved.name), side: joined, hp: out.hpGain, morale: out.moraleGain })
-      : game.i18n.format("TIDES.Card.ReinforceThem", { name: esc(saved.name), side: joined });
+      ? t("Card.ReinforceUs", { name: esc(saved.name), side: joined, hp: out.hpGain, morale: out.moraleGain })
+      : t("Card.ReinforceThem", { name: esc(saved.name), side: joined });
     await postNews(b, text);
   },
 
@@ -179,16 +265,127 @@ export const BATTLE_ACTIONS = {
     const { side, stat } = target.dataset;
     const amount = Number(target.dataset.amount);
     await change(b => (stat === "hp" ? E.changeHP(b, side, amount, "set by the GM") : E.changeMorale(b, side, amount, "set by the GM")));
+  },
+
+  // ---- encounters ----
+
+  async toggleAutoDraw(event, target) {
+    await change(b => { b.autoDraw = !!target.checked; });
+  },
+
+  /** Draw an encounter now (on top of the one drawn after each Clash). */
+  async drawNow() {
+    const res = await change(b => {
+      const e = E.drawEncounter(b, random(), random());
+      if (!e) throw new Error(t("Enc.NoneEligible"));
+      return e;
+    });
+    if (res) await postNews(res.b, `${t("Card.Drawn")}<br>${encounterBlock(res.out)}`);
+  },
+
+  /** Put the encounter chosen in the list into play. */
+  async addChosen(event, target) {
+    const id = target.closest(".tides-enc-tools")?.querySelector("select[name=addEncounter]")?.value;
+    if (!id) return ui.notifications.warn(t("Enc.PickOne"));
+    const res = await change(b => E.addEncounter(b, id));
+    if (res) await postNews(res.b, `${t("Card.Drawn")}<br>${encounterBlock(res.out)}`);
+  },
+
+  /** The GM sends a group of the party (for when players tell the GM rather than click). */
+  async sendParty(event, target) {
+    const uid = target.closest("[data-uid]")?.dataset.uid;
+    const partyId = target.dataset.party || target.closest("[data-uid]")?.querySelector("select[name=party]")?.value || "party";
+    await applyPlayerChoice({ uid, partyId });
+  },
+
+  async shortcut(event, target) {
+    const partyId = target.dataset.party;
+    const res = await change(b => E.takeShortcut(b, partyId));
+    if (res) {
+      const p = res.out;
+      const e = res.b.encounters.find(x => x.uid === p.target);
+      await postNews(res.b, t("Card.Shortcut", { party: esc(p.name), name: esc(e?.name), when: p.travel ? t("Enc.ArrivesIn", { n: p.travel }) : t("Enc.ThereNow") }));
+    }
+  },
+
+  /** Success / Partial / Failure for an encounter the party (or anyone) played out. */
+  async outcome(event, target) {
+    const outcome = target.dataset.outcome;
+    const b0 = currentBattle();
+    const e0 = b0 && encounterOf(b0, target);
+    if (!e0) return;
+    const opts = {};
+    // The commander: slain or captured?
+    if (e0.id === "O1" && outcome === "success") {
+      opts.choice = await DialogV2.wait({
+        window: { title: e0.name }, content: `<p>${t("Enc.SlayOrCapture")}</p>`,
+        buttons: [{ action: "slay", label: t("Enc.Slay"), default: true }, { action: "capture", label: t("Enc.Capture") }]
+      }).catch(() => null);
+      if (!opts.choice) return;
+    }
+    // Reinforcements: how much HP arrives?
+    let hp = null;
+    if (e0.id === "O6" && outcome !== "failure") {
+      hp = await DialogV2.prompt({
+        window: { title: e0.name },
+        content: `<p>${t("Enc.HowManyHP")}</p><input type="number" name="hp" min="0" step="1" value="${e0.reinforcementHP ?? 3}" autofocus>`,
+        ok: { callback: (ev, button) => button.form.elements.hp.valueAsNumber }
+      }).catch(() => null);
+      if (hp == null || Number.isNaN(hp)) return;
+    }
+    const res = await change(b => {
+      const e = b.encounters.find(x => x.uid === e0.uid);
+      if (hp != null) e.reinforcementHP = Math.max(0, Math.floor(hp));
+      return E.resolveEncounter(b, e.uid, outcome, opts);
+    });
+    const how = opts.choice ? ` (${t(`Enc.Done.${opts.choice}`)})` : "";
+    if (res) await postNews(res.b, t("Card.Outcome", { name: esc(e0.name), outcome: t(`Enc.Outcome.${outcome}`) + how }));
+  },
+
+  /** An officer leads a detachment: d20 + Officer bonus against DC 14. */
+  async detach(event, target) {
+    const card = target.closest("[data-uid]");
+    const officerId = card?.querySelector("select[name=officer]")?.value;
+    const b0 = currentBattle();
+    const e0 = b0 && encounterOf(b0, target);
+    const officer = b0?.sides.us.officers.find(o => o.id === officerId);
+    if (!e0 || !officer) return ui.notifications.warn(t("Enc.PickOfficer"));
+    const roll = await new Roll(`1d20 + ${officer.bonus}`).evaluate();
+    await roll.toMessage({ speaker: { alias: officer.name }, flavor: t("Enc.DetachFlavor", { officer: esc(officer.name), name: esc(e0.name), dc: E.DETACHMENT_DC }) });
+    const res = await change(b => E.sendDetachment(b, officerId, e0.uid, roll.total));
+    if (!res) return;
+    const r = res.out;
+    const text = r.success ? t("Card.DetachWin", { officer: esc(officer.name), name: esc(e0.name) })
+      : r.wounded ? t("Card.DetachWounded", { officer: esc(officer.name), name: esc(e0.name) })
+      : t("Card.DetachFail", { officer: esc(officer.name), name: esc(e0.name) });
+    await postNews(res.b, text);
+  },
+
+  async dismiss(event, target) {
+    await change(b => E.dismissEncounter(b, encounterOf(b, target).uid));
+  },
+
+  /** Something wild: which side it attacks. */
+  async flipTarget(event, target) {
+    await change(b => { const e = encounterOf(b, target); e.target = e.target === "us" ? "them" : "us"; });
+  },
+
+  async addGroup() {
+    const res = await change(b => E.addPartyGroup(b, t("Enc.GroupName", { n: b.parties.length + 1 })));
+    if (res) ui.notifications.info(t("Enc.GroupAdded"));
   }
 };
 
-/** The shield button's window: the battle as players see it. Read-only. */
+// ---------------------------------------------------------------- the players' view
+
+/** The shield button's window: the battle as players see it. They can choose which encounter the party goes after. */
 export class PlayerView extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "tides-player-view",
     classes: ["tides-of-battle", "tides-battle"],
     window: { title: "TIDES.Battle.Title", icon: "fa-solid fa-shield-halved", resizable: true },
-    position: { width: 640, height: "auto" }
+    position: { width: 640, height: "auto" },
+    actions: { choose: PlayerView.#onChoose }
   };
 
   static PARTS = { main: { template: `modules/${ID}/templates/battle.hbs` } };
@@ -205,5 +402,16 @@ export class PlayerView extends HandlebarsApplicationMixin(ApplicationV2) {
     // The GM opening this sees exactly what players see, with a note saying so.
     ctx.previewNote = game.user.isGM;
     return ctx;
+  }
+
+  /** "Go after this": tell the GM's browser, which changes the battle for everyone. */
+  static async #onChoose(event, target) {
+    const uid = target.closest("[data-uid]")?.dataset.uid;
+    const partyId = target.dataset.party || "party";
+    const msg = { type: "choose", uid, partyId, userName: game.user.name };
+    if (game.user.isGM) return applyPlayerChoice(msg);
+    if (!game.users.activeGM) return ui.notifications.warn(t("Enc.NoGM"));
+    game.socket.emit(SOCKET, msg);
+    ui.notifications.info(t("Enc.Sent"));
   }
 }

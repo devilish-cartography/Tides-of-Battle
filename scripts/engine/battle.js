@@ -363,6 +363,52 @@ export function sendDetachment(b, officerId, uid, total) {
   return { success: false, wounded: o.status === "wounded" };
 }
 
+// ---------------------------------------------------------------- playing a round (the Clash! button)
+
+/**
+ * If this round's Clash has been played, end the round (ongoing effects, timers, windows, travel) and start the next.
+ * The party acts between Clashes, so a round ends only when the next Clash! is pressed.
+ */
+export function advanceRound(b) {
+  if (!b.ended && b.clashedRound === b.round) endRound(b);
+  return b;
+}
+
+/**
+ * One press of Clash!: end the last round if it was played, Clash, then draw this round's encounter.
+ * natural: the d20s for clash(). draw: { kindRoll, pickRoll } in [0, 1), or null to draw nothing.
+ */
+export function playRound(b, natural, draw = null) {
+  advanceRound(b);
+  if (b.ended) return { result: { skipped: "ended" }, drawn: null };
+  const result = clash(b, natural);
+  b.clashedRound = b.round;
+  const drawn = !b.ended && draw ? drawEncounter(b, draw.kindRoll, draw.pickRoll, draw.opts ?? {}) : null;
+  return { result, drawn };
+}
+
+/** A shortcut (approved by the GM) cuts a party's remaining travel by 1 round. */
+export function takeShortcut(b, partyId) {
+  const p = b.parties.find(x => x.id === partyId);
+  if (!p || !p.target) throw new Error("That group isn't on the way anywhere");
+  if (p.travel <= 0) throw new Error(`${p.name} is already there`);
+  p.travel--;
+  const e = b.encounters.find(x => x.uid === p.target);
+  log(b, `${p.name} takes a shortcut to "${e?.name}": ${p.travel ? `arrives in ${p.travel} round${p.travel > 1 ? "s" : ""}` : "there now"}.`);
+  return p;
+}
+
+/** The GM takes an encounter off the board, with no effect (anything it was doing stops). */
+export function dismissEncounter(b, uid) {
+  const e = b.encounters.find(x => x.uid === uid);
+  if (!e) throw new Error("Unknown encounter");
+  e.status = "resolved"; e.outcome = "dismissed";
+  clearEncounterMods(b, e);
+  for (const p of b.parties) if (p.target === uid) { p.target = null; p.travel = 0; }
+  log(b, `"${e.name}" is dismissed by the GM.`);
+  return e;
+}
+
 // ---------------------------------------------------------------- reinforcements
 
 /** Morale the sight of allies arriving gives, on top of the recount. */

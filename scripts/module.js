@@ -3,7 +3,7 @@
 import * as Engine from "./engine/index.js";
 import { savedArmies, toArmy } from "./apps/army-form.js";
 import { GMWindow } from "./apps/gm-window.js";
-import { PlayerView } from "./apps/battle-window.js";
+import { PlayerView, applyPlayerChoice, SOCKET } from "./apps/battle-window.js";
 
 export const ID = "tides-of-battle";
 
@@ -24,7 +24,14 @@ Hooks.once("init", () => {
       lastBattleId = value?.id ?? null;
     }
   });
-  Hooks.once("ready", () => { lastBattleId = game.settings.get(ID, "battle")?.id ?? null; });
+  Hooks.once("ready", () => {
+    lastBattleId = game.settings.get(ID, "battle")?.id ?? null;
+    // Players choose encounters on their own screens; only the GM can change the battle, so their choice is sent here.
+    // One GM (the active one) applies it.
+    game.socket.on(SOCKET, msg => {
+      if (msg?.type === "choose" && game.users.activeGM?.isSelf) applyPlayerChoice(msg);
+    });
+  });
 
   game.settings.registerMenu(ID, "calculatorMenu", {
     name: "TIDES.Calculator.Title",

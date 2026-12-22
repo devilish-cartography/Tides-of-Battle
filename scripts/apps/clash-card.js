@@ -45,8 +45,17 @@ function contestLine(b, kind, r) {
   return `<div class="tides-card-contest"><h4>${title}</h4><div class="tides-card-scores">${scores}</div><p>${outcome}</p></div>`;
 }
 
-/** Post the Clash to chat. `result` is what the engine's clash() returned; `b` is the battle after the round. */
-export async function postClash(b, result, rolls) {
+/** One encounter as a short chat block: name, kind, distance, challenge and what it does. */
+export function encounterBlock(e) {
+  const def = E.ENCOUNTER_BY_ID[e.id];
+  const bits = [game.i18n.localize(`TIDES.Enc.Kind.${def.kind}`)];
+  if (def.distance != null) bits.push(E.DISTANCE_LABELS[def.distance]);
+  if (def.challenge) bits.push(game.i18n.localize(`TIDES.Enc.Challenge.${def.challenge}`));
+  return `<div class="tides-card-encounter tides-kind-${def.kind}"><h4>${esc(def.name)}</h4><p class="tides-card-meta">${bits.map(esc).join(" · ")}</p><p>${esc(def.text)}</p></div>`;
+}
+
+/** Post the Clash to chat. `result` is what the engine's clash() returned; `b` is the battle after the round; `drawn` the encounter drawn. */
+export async function postClash(b, result, rolls, drawn = null) {
   let body;
   if (result.skipped === "lull") body = `<p>${loc("Lull")}</p>`;
   else body = contestLine(b, "hp", result.hp) + contestLine(b, "morale", result.morale);
@@ -58,6 +67,7 @@ export async function postClash(b, result, rolls) {
       <div><span>${esc(b.sides.us.name)}</span><b>${standing(b.sides.us, "us")}</b></div>
       <div><span>${esc(b.sides.them.name)}</span><b>${standing(b.sides.them, "them")}</b></div>
     </footer>
+    ${drawn ? `<h4 class="tides-card-drawn">${loc("Drawn")}</h4>${encounterBlock(drawn)}` : ""}
     ${ended}
   </div>`;
   return ChatMessage.create({ speaker: { alias: game.i18n.localize("TIDES.Name") }, content, rolls: rolls ?? [], sound: rolls?.length ? CONFIG.sounds.dice : undefined });

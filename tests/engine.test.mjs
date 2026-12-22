@@ -348,3 +348,58 @@ test("Reinforcements: officers join, a commander takes over only if none stands,
   u.ended = { winner: "us" };
   assert.throws(() => E.reinforce(u, "them", { troops: { untrained: 5 } }));
 });
+
+test("Clash! order: the round ends only when the next Clash! is pressed, so the party acts in between", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  const first = E.playRound(b, roll(10, 10, 10, 10), null);
+  assert.equal(b.round, 1);
+  assert.equal(first.result.round, 1);
+  const gap = E.addEncounter(b, "O4"); // a 1-round window, drawn in round 1
+  assert.equal(gap.status, "open"); // still open: the party can choose it before the next Clash!
+  E.engage(b, "party", gap.uid);
+  E.resolveEncounter(b, gap.uid, "success");
+  assert.equal(b.sides.them.hp, 62 - 2);
+  const second = E.playRound(b, roll(10, 10, 10, 10), null);
+  assert.equal(b.round, 2);
+  assert.equal(second.result.round, 2);
+});
+
+test("Clash! draws this round's encounter after the contests; an unused window closes at the next Clash!", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  const { drawn } = E.playRound(b, roll(10, 10, 10, 10), { kindRoll: 0.5, pickRoll: 0 }); // 0.5 = an Opportunity
+  assert.equal(drawn.kind, "O");
+  assert.equal(drawn.drawnRound, 1);
+  const gap = E.addEncounter(b, "O4");
+  E.playRound(b, roll(10, 10, 10, 10), null);
+  assert.equal(gap.status, "expired");
+});
+
+test("A lull drawn this round skips the next Clash, and the round still moves on", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  E.playRound(b, roll(10, 10, 10, 10), null);
+  E.addEncounter(b, "W1");
+  const next = E.playRound(b, roll(1, 20, 1, 20), null);
+  assert.equal(next.result.skipped, "lull");
+  assert.equal(b.sides.us.hp, 33);
+  assert.equal(b.round, 2);
+  E.playRound(b, roll(1, 20, 1, 20), null);
+  assert.equal(b.round, 3);
+  assert.equal(b.sides.us.hp, 32);
+});
+
+test("Shortcuts cut travel by 1; dismissing an encounter clears its effect", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  const cmd = E.addEncounter(b, "O1");
+  E.engage(b, "party", cmd.uid);
+  assert.equal(b.parties[0].travel, 2);
+  E.takeShortcut(b, "party");
+  assert.equal(b.parties[0].travel, 1);
+  E.takeShortcut(b, "party");
+  assert.throws(() => E.takeShortcut(b, "party"));
+  const archers = E.addEncounter(b, "T5");
+  assert.equal(E.clashBonuses(b).hp.them.total, 4);
+  E.dismissEncounter(b, archers.uid);
+  assert.equal(E.clashBonuses(b).hp.them.total, 2);
+  E.dismissEncounter(b, cmd.uid);
+  assert.equal(b.parties[0].target, null);
+});

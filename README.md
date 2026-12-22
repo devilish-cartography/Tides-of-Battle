@@ -4,7 +4,7 @@ Mass combat for Foundry VTT (v14, dnd5e) without rolling hundreds of dice.
 
 Each army has **HP** (how much fighting it can take) and **Morale** (how long it will keep fighting). Each round, two opposed d20 contests decide who loses HP and who loses Morale. Meanwhile, battlefield **encounters** (Threats, Opportunities and Twists) give the party something to do that changes the course of the fight. An army breaks when its Morale reaches 0. Undead fight until they are destroyed.
 
-**Contents:** [Install](#install) · [How To](#how-to) · [What's in this version](#whats-in-this-version-021) · [Troubleshooting](#troubleshooting)
+**Contents:** [Install](#install) · [How To](#how-to) · [What's in this version](#whats-in-this-version-030) · [Troubleshooting](#troubleshooting)
 
 ## Install
 
@@ -105,7 +105,37 @@ Open the rook's **Battle** tab.
 
 **What players see** (the shield button): the battle, read-only. They see their own army in numbers. The enemy appears only as words (*Strong*, *Bloodied*, *Battered*, *Crumbling* for HP; *Steady*, *Shaken*, *Wavering*, *Breaking* for Morale), and its bars only jump between those four steps. Chat cards follow the same rule.
 
-### 6. Use it from a macro (optional)
+### 6. Encounters
+
+After each **Clash!**, an encounter is drawn: a **Threat**, an **Opportunity** or a **Twist**. It appears under **Encounters on the field** in both windows, and in chat. Each one shows:
+- what it does;
+- how far away it is (*Close*, *Across the field* or *Behind enemy lines*);
+- the kind of challenge (a fight, a skill challenge or a single check);
+- how long is left: when a Threat strikes, or by when the party must set out for an Opportunity.
+
+**Players** choose what the party goes after. In the shield window, they click **Go after this** on an encounter. The party sets out at once, and the chat says when they'll arrive. They can change their mind, but the time already spent is lost.
+
+**The GM** (rook window, Battle tab):
+- **Go after this:** the same as the players' button, for when they tell you instead of clicking.
+- **Shortcut:** you approved a check, a spell or horses, so the party arrives 1 round sooner.
+- **Success / Partial / Failure:** play the encounter out (a fight, a skill challenge or a check), then mark how it went. The effect is applied, and the outcome goes to chat.
+  - **Enemy commander spotted:** a Success asks whether to slay or capture them.
+  - **Reinforcements sighted:** asks how much HP arrives.
+- **Send detachment:** an officer (set under *Officers* on the Armies tab) leads soldiers against an encounter the party isn't handling. It rolls d20 + Officer bonus against DC 14:
+  - success counts as a Partial, with no losses;
+  - failure costs 1 HP;
+  - failing by 5 or more also wounds the officer.
+- **Attack the other side** (Something wild arrives): switch which army the monster attacks.
+- **✕** takes an encounter off the field with no effect.
+- **Split the party** adds a second group, so the party can take on two encounters at once.
+- **Draw an encounter after each Clash!** can be switched off. **Draw one now** and **Add** (a specific encounter) put more on the field whenever you like.
+
+**How a round runs:**
+1. **Clash!** plays the contests and draws the round's encounter.
+2. The party chooses, travels and plays things out.
+3. The next **Clash!** ends the round: ongoing Threats hit, timers and windows run out, and the party moves 1 round closer. Then it plays the next round.
+
+### 7. Use it from a macro (optional)
 
 ```js
 game.modules.get("tides-of-battle").api.openGM("battle");   // or "armies"
@@ -115,7 +145,16 @@ game.modules.get("tides-of-battle").api.armies.list();
 game.modules.get("tides-of-battle").api.armies.get("Lord Aldric's Knights");
 ```
 
-## What's in this version (0.2.1)
+## What's in this version (0.3.0)
+
+- **Encounters:**
+  - all 27 Threats, Opportunities and Twists, drawn after each Clash! (or added by hand);
+  - players choose what the party goes after from the shield window;
+  - travel and shortcuts, Success / Partial / Failure, officers' detachments, and splitting the party.
+- **Officers** on the Armies tab (Our army), for detachments.
+- **Clash!** now ends the previous round before playing the next, so the party has time to act in between.
+
+### 0.2.1
 
 - **One GM window** (the rook) with **Battle** and **Armies** tabs, in place of the separate Army Calculator and battle windows.
 - **The shield** is now the players' read-only view. The GM can open it to see exactly what players see.
@@ -128,7 +167,7 @@ game.modules.get("tides-of-battle").api.armies.get("Lord Aldric's Knights");
   - Players watch live.
 - **Saved armies:** save, load and delete armies, kept in your world.
 - **The full rules engine**, available to macros as `game.modules.get("tides-of-battle").api.engine`.
-- **Coming next:** battlefield encounters for the party (Threats, Opportunities and Twists), drawn after each Clash.
+
 
 ## Looks
 
