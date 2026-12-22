@@ -1,0 +1,305 @@
+// Tides of Battle - rules engine tests. Run: npm test   (or: node --test tests/)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import * as E from "../scripts/engine/index.js";
+
+const village = (extra = {}) => ({
+  name: "Village", isDefender: true,
+  troops: { untrained: 60, trained: 20, specialists: [{ kind: "cavalry", count: 5 }] },
+  situation: ["homes"], preparation: ["builtPalisade"], defences: ["palisade"],
+  commander: { name: "Mayor", cha: 2 }, officers: [{ name: "Captain Hale", bonus: 3 }, { name: "Sergeant Brin", bonus: 1 }],
+  ...extra
+});
+const raiders = (extra = {}) => ({ name: "Raiders", troops: { untrained: 300 }, situation: ["paid", "exhausted"], commander: { name: "Warlord", cha: 1 }, ...extra });
+const horde = (n = 300, necro = 3) => ({ name: "Horde", kind: "undead", troops: { untrained: n }, necromancers: necro });
+const roll = (hpUs, hpThem, mUs, mThem) => ({ hp: { us: hpUs, them: hpThem }, morale: { us: mUs, them: mThem } });
+
+test("HP brackets match the DESIGN.md table", () => {
+  const table = { 10: 5, 20: 10, 50: 17, 100: 30, 250: 55, 500: 96, 1000: 146, 2000: 246 };
+  for (const [size, hp] of Object.entries(table)) assert.equal(E.armyHP({ untrained: +size }), hp, `${size} militia`);
+  assert.equal(E.armyHP({ untrained: 60, trained: 20, specialists: [{ kind: "cavalry", count: 5 }] }), 33);
+});
+
+test("Morale brackets match the DESIGN.md table", () => {
+  const cases = [
+    [{ untrained: 20 }, 4], [{ specialists: [{ kind: "cavalry", count: 20 }] }, 6], [{ untrained: 50 }, 6],
+    [{ untrained: 100 }, 7], [{ untrained: 60, trained: 20, specialists: [{ kind: "cavalry", count: 5 }] }, 7],
+    [{ trained: 100 }, 8], [{ untrained: 300 }, 9], [{ untrained: 200, trained: 100, specialists: [{ kind: "mages", count: 25 }] }, 9],
+    [{ untrained: 1000 }, 10], [{ untrained: 2000 }, 11]
+  ];
+  for (const [troops, m] of cases) assert.equal(E.troopMorale(troops), m, JSON.stringify(troops));
+});
+
+test("Starting Morale: troops + situation + preparation, minimum 3, stone walls replace palisade", () => {
+  assert.equal(E.buildArmy(village()).morale, 10); // 7 + homes 2 + palisade built 1
+  assert.equal(E.buildArmy(raiders()).morale, 8); // 9 - exhausted 1
+  assert.equal(E.buildArmy({ troops: { untrained: 5 }, situation: ["starving", "unpaid"] }).morale, 3);
+  const walls = E.buildArmy({ troops: { untrained: 100 }, preparation: ["builtPalisade", "builtStoneWalls"], speech: 2 });
+  assert.equal(walls.morale, 7 + 2 + 2);
+  assert.equal(E.buildArmy(horde()).morale, null);
+});
+
+test("Roll bonuses: trained share, specialists, defences, outnumbering, standard, commander", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  const { hp, morale } = E.clashBonuses(b);
+  assert.equal(hp.us.total, 5); // trained +1 (40/120 = 1/3), cavalry +2, palisade +2
+  assert.equal(hp.them.total, 2); // outnumbering 300:85 = 3.5 -> +2
+  assert.equal(morale.us.total, 3); // CHA 2 + standard 1
+  assert.equal(morale.them.total, 2); // CHA 1 + standard 1
+  assert.equal(E.outnumberingBonus({ troops: { untrained: 1000 } }, { troops: { untrained: 99 } }), 4);
+  assert.equal(E.outnumberingBonus({ troops: { untrained: 199 } }, { troops: { untrained: 100 } }), 0);
+});
+
+test("Bonus gap is capped at 8", () => {
+  const b = E.createBattle({ us: { isDefender: true, troops: { trained: 100, specialists: [{ kind: "cavalry", count: 50 }, { kind: "mages", count: 5 }] }, defences: ["stoneWalls", "gatehouse"] }, them: { troops: { untrained: 10 } } });
+  const { hp } = E.clashBonuses(b);
+  assert.ok(hp.us.total > 8);
+  assert.equal(hp.us.counted, hp.them.counted + 8);
+});
+
+test("Clash: lower total loses 1; ties lose nothing", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  E.clash(b, roll(10, 10, 10, 10)); // HP: 15 vs 12 -> them; Morale: 13 vs 12 -> them
+  assert.equal(b.sides.them.hp, 62);
+  assert.equal(b.sides.them.morale, 7);
+  E.clash(b, roll(7, 10, 9, 10)); // HP: 12 vs 12 tie; Morale: 12 vs 12 tie
+  assert.equal(b.sides.them.hp, 62);
+  assert.equal(b.sides.us.hp, 33);
+  assert.equal(b.sides.them.morale, 7);
+});
+
+test("At half HP or below, a lost Morale contest costs 2; Fanatical ignores it; Skittish's first loss costs 2", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  b.sides.us.hp = 16; // of 33
+  E.clash(b, roll(20, 1, 1, 20));
+  assert.equal(b.sides.us.morale, 8);
+  const f = E.createBattle({ us: village({ traits: ["fanatical"] }), them: raiders() });
+  f.sides.us.hp = 10;
+  E.clash(f, roll(20, 1, 1, 20));
+  assert.equal(f.sides.us.morale, 9);
+  const s = E.createBattle({ us: village({ traits: ["skittish"] }), them: raiders() });
+  E.clash(s, roll(20, 1, 1, 20));
+  assert.equal(s.sides.us.morale, 8);
+  E.clash(s, roll(20, 1, 1, 20));
+  assert.equal(s.sides.us.morale, 7);
+});
+
+test("Battle ends when Morale hits 0 (broke) or HP hits 0 (destroyed)", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  b.sides.them.morale = 1;
+  E.clash(b, roll(1, 20, 20, 1));
+  assert.deepEqual(b.ended, { winner: "us", how: "Raiders broke" });
+  assert.deepEqual(E.clash(b, roll(1, 1, 1, 1)), { skipped: "ended" });
+});
+
+test("Undead: no Morale, lose 2 HP while a necromancer lives and 3 after; living still lose Morale to them", () => {
+  const b = E.createBattle({ us: village(), them: horde(300, 3) });
+  E.clash(b, roll(20, 1, 20, 1));
+  assert.equal(b.sides.them.hp, 61);
+  assert.equal(b.sides.them.morale, null);
+  E.clash(b, roll(20, 1, 1, 20));
+  assert.equal(b.sides.us.morale, 9);
+  const nn = E.createBattle({ us: village(), them: horde(300, 0) });
+  E.clash(nn, roll(20, 1, 10, 10));
+  assert.equal(nn.sides.them.hp, 60);
+});
+
+test("Necromancers: share of current HP, +1 Morale (capped), last one collapses the horde", () => {
+  const b = E.createBattle({ us: village(), them: horde(300, 3) }); // HP 63
+  b.sides.us.morale = 8;
+  E.killNecromancer(b);
+  assert.equal(b.sides.them.hp, 42);
+  assert.equal(b.sides.us.morale, 9);
+  E.killNecromancer(b);
+  assert.equal(b.sides.them.hp, 21);
+  E.killNecromancer(b);
+  assert.equal(b.sides.them.hp, 0);
+  assert.equal(b.sides.us.morale, 10); // capped at starting 10
+  assert.equal(b.ended.winner, "us");
+});
+
+test("The Fallen Rise: proportional to necromancers alive, -1 Morale; Dark ritual is full with no Morale cost", () => {
+  const b = E.createBattle({ us: village(), them: horde(300, 3) });
+  E.changeHP(b, "us", -6, "test");
+  E.fallenRise(b);
+  assert.equal(b.sides.them.hp, 69);
+  assert.equal(b.sides.us.morale, 9);
+  E.changeHP(b, "us", -6, "test");
+  b.sides.them.necromancers.alive = 2;
+  E.fallenRise(b);
+  assert.equal(b.sides.them.hp, 73); // floor(6 * 2/3) = 4
+  E.changeHP(b, "us", -5, "test");
+  b.sides.them.necromancers.alive = 1;
+  E.fallenRise(b, { full: true });
+  assert.equal(b.sides.them.hp, 78);
+  assert.equal(b.sides.us.morale, 8);
+  b.sides.them.necromancers.alive = 0;
+  E.changeHP(b, "us", -3, "test");
+  assert.equal(E.fallenRise(b), 0);
+});
+
+test("Decisive Blow: general slain -2 / +1, captured -1, Charisma bonus lost", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  b.sides.us.morale = 9;
+  E.slayCommander(b, "them");
+  assert.equal(b.sides.them.morale, 6);
+  assert.equal(b.sides.us.morale, 10);
+  assert.equal(E.moraleRollBonus(b.sides.them).total, 1); // standard only
+  const c = E.createBattle({ us: village(), them: raiders() });
+  E.captureCommander(c, "them");
+  assert.equal(c.sides.them.morale, 7);
+  assert.equal(c.sides.us.morale, 10);
+});
+
+test("Encounter draw respects tags: no living-only or siege encounters where they don't fit", () => {
+  const vsUndead = E.createBattle({ us: { troops: { untrained: 100 } }, them: horde() });
+  for (let i = 0; i < 200; i++) {
+    const e = E.drawEncounter(vsUndead, Math.random(), Math.random());
+    if (!e) continue;
+    const def = E.ENCOUNTER_BY_ID[e.id];
+    assert.notEqual(def.tag, "living", e.id);
+    assert.notEqual(def.tag, "siege", e.id);
+    e.status = "resolved";
+  }
+  const field = E.createBattle({ us: { troops: { untrained: 100 } }, them: raiders() });
+  for (let i = 0; i < 200; i++) {
+    const e = E.drawEncounter(field, Math.random(), Math.random());
+    if (!e) continue;
+    assert.ok(!["siege", "undead"].includes(E.ENCOUNTER_BY_ID[e.id].tag), e.id);
+    e.status = "resolved";
+  }
+});
+
+test("Travel: distance sets rounds to arrive, a shortcut cuts one, resolving before arrival is refused", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  const e = E.addEncounter(b, "O1");
+  E.engage(b, "party", e.uid);
+  assert.equal(b.parties[0].travel, 2);
+  assert.throws(() => E.resolveEncounter(b, e.uid, "success"));
+  E.endRound(b);
+  assert.equal(e.status, "engaged"); // window can't close once the party has set out
+  E.endRound(b);
+  assert.equal(b.parties[0].travel, 0);
+  E.resolveEncounter(b, e.uid, "success");
+  assert.equal(b.sides.them.morale, 6);
+  const c = E.createBattle({ us: village(), them: raiders() });
+  const g = E.addEncounter(c, "T5");
+  E.engage(c, "party", g.uid, { shortcut: true });
+  assert.equal(c.parties[0].travel, 0);
+});
+
+test("Opportunity windows close (counting the drawn round); Threats never expire", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  const gap = E.addEncounter(b, "O4"); // window 1
+  const cmd = E.addEncounter(b, "O1"); // window 2
+  const wagons = E.addEncounter(b, "O3"); // until taken
+  const troll = E.addEncounter(b, "T1");
+  E.endRound(b);
+  assert.equal(gap.status, "expired");
+  assert.equal(cmd.status, "open");
+  E.endRound(b);
+  assert.equal(cmd.status, "expired");
+  for (let i = 0; i < 5; i++) E.endRound(b);
+  assert.equal(wagons.status, "open");
+  assert.equal(troll.status, "open");
+  assert.equal(b.sides.us.hp, 33 - 7); // troll: -1 HP every round
+});
+
+test("Threat partials: ongoing ones pause for 2 rounds, timed ones are delayed 2 rounds", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  const archers = E.addEncounter(b, "T5");
+  assert.equal(E.clashBonuses(b).hp.them.total, 4);
+  E.resolveEncounter(b, archers.uid, "partial");
+  assert.equal(E.clashBonuses(b).hp.them.total, 2);
+  E.endRound(b); E.endRound(b);
+  assert.equal(archers.status, "open");
+  assert.equal(E.clashBonuses(b).hp.them.total, 4);
+  const assassins = E.addEncounter(b, "T8"); // drawn round 3: strikes at end of round 5, delayed to 7
+  E.resolveEncounter(b, assassins.uid, "partial");
+  E.endRound(b); E.endRound(b); E.endRound(b); E.endRound(b);
+  assert.equal(b.sides.us.commander.status, "active");
+  E.endRound(b);
+  assert.equal(b.sides.us.commander.status, "slain");
+});
+
+test("Timed threats strike: standard lost, sappers take the wall, gate breach suppresses the gatehouse", () => {
+  const b = E.createBattle({ us: village({ defences: ["palisade", "gatehouse"] }), them: raiders() });
+  E.addEncounter(b, "T7");
+  E.endRound(b); E.endRound(b);
+  assert.equal(b.sides.us.standard, false);
+  assert.equal(b.sides.us.morale, 8);
+  const gate = E.addEncounter(b, "T2");
+  assert.ok(!E.activeDefences(b.sides.us).includes("gatehouse"));
+  E.resolveEncounter(b, gate.uid, "success");
+  assert.ok(E.activeDefences(b.sides.us).includes("gatehouse"));
+  E.addEncounter(b, "T3"); // drawn round 3, strikes at end of round 5
+  E.endRound(b); E.endRound(b);
+  assert.ok(E.activeDefences(b.sides.us).includes("palisade"));
+  E.endRound(b);
+  assert.ok(!E.activeDefences(b.sides.us).includes("palisade"));
+});
+
+test("Detachments: DC 14, success = partial with no HP cost, failure -1 HP, failure by 5+ wounds the officer", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  const troll = E.addEncounter(b, "T1");
+  const [hale, brin] = b.sides.us.officers;
+  assert.deepEqual(E.sendDetachment(b, hale.id, troll.uid, 14), { success: true });
+  assert.equal(troll.status, "paused");
+  assert.equal(b.sides.us.hp, 33);
+  assert.throws(() => E.sendDetachment(b, hale.id, troll.uid, 20)); // busy
+  const archers = E.addEncounter(b, "T5");
+  E.sendDetachment(b, brin.id, archers.uid, 9);
+  assert.equal(b.sides.us.hp, 32);
+  assert.equal(brin.status, "wounded");
+  E.endRound(b);
+  assert.equal(hale.status, "ready");
+  const std = E.addEncounter(b, "T7");
+  assert.throws(() => E.sendDetachment(b, hale.id, std.uid, 20)); // not detachable
+});
+
+test("Twists: lull skips the next Clash, storm removes archers and mages, deserters hit the lower Morale", () => {
+  const b = E.createBattle({ us: village({ troops: { untrained: 60, specialists: [{ kind: "mages", count: 5 }] } }), them: raiders() });
+  E.addEncounter(b, "W1");
+  assert.deepEqual(E.clash(b, roll(1, 20, 1, 20)), { skipped: "lull" });
+  const before = E.clashBonuses(b).morale.us.total;
+  E.addEncounter(b, "W2");
+  E.endRound(b);
+  assert.equal(E.clashBonuses(b).morale.us.total, before - 1);
+  b.sides.them.morale = 5;
+  E.addEncounter(b, "W4");
+  assert.equal(b.sides.them.morale, 4);
+});
+
+test("Rally the troops: +1 Morale (wasted at full), +2 on the next HP contest only", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  const r = E.addEncounter(b, "O5");
+  E.resolveEncounter(b, r.uid, "success");
+  assert.equal(b.sides.us.morale, 10);
+  assert.equal(E.clashBonuses(b).hp.us.total, 7);
+  E.clash(b, roll(10, 10, 10, 10));
+  assert.equal(E.clashBonuses(b).hp.us.total, 5);
+});
+
+test("Descriptors for players", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  assert.deepEqual(E.describe(b.sides.them), { hp: "Strong", morale: "Steady" });
+  b.sides.them.morale = 4; b.sides.them.hp = 20;
+  assert.deepEqual(E.describe(b.sides.them), { hp: "Battered", morale: "Wavering" });
+  b.sides.them.morale = 2;
+  assert.equal(E.describe(b.sides.them).morale, "Breaking");
+  assert.equal(E.describe(E.buildArmy(horde())).morale, "Relentless");
+});
+
+test("A full battle plays to a finish in a sensible number of rounds", () => {
+  let rounds = 0, wins = 0;
+  const N = 300;
+  for (let i = 0; i < N; i++) {
+    const b = E.createBattle({ us: village(), them: raiders() });
+    const d = () => 1 + Math.floor(Math.random() * 20);
+    while (!b.ended && b.round < 60) { E.clash(b, roll(d(), d(), d(), d())); E.endRound(b); }
+    assert.ok(b.ended, "battle should end");
+    rounds += b.round; if (b.ended.winner === "us") wins++;
+  }
+  const avg = rounds / N;
+  assert.ok(avg > 6 && avg < 20, `average ${avg} rounds`);
+});

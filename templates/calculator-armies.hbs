@@ -1,0 +1,95 @@
+<section class="tides-armies">
+  <p class="tides-intro">{{localize "TIDES.Calculator.Intro"}}</p>
+  <div class="tides-toolbar">
+    <button type="button" class="tides-button" data-action="example"><i class="fa-solid fa-book-open"></i> {{localize "TIDES.Calculator.Example"}}</button>
+    <button type="button" class="tides-button" data-action="clear"><i class="fa-solid fa-eraser"></i> {{localize "TIDES.Calculator.Clear"}}</button>
+  </div>
+  <div class="tides-columns">
+    {{#each sides as |side|}}
+    <fieldset class="tides-side tides-side-{{side.key}}">
+      <legend>{{side.heading}}</legend>
+
+      <div class="tides-row">
+        <label>{{localize "TIDES.Calculator.Name"}}</label>
+        <input type="text" name="{{side.key}}.name" value="{{side.s.name}}">
+      </div>
+      <div class="tides-row">
+        <label>{{localize "TIDES.Calculator.Kind"}}</label>
+        <select name="{{side.key}}.kind">
+          <option value="living" {{#unless side.undead}}selected{{/unless}}>{{localize "TIDES.Calculator.Living"}}</option>
+          <option value="undead" {{#if side.undead}}selected{{/if}}>{{localize "TIDES.Calculator.Undead"}}</option>
+        </select>
+      </div>
+      {{#if side.undead}}
+      <div class="tides-row">
+        <label>{{localize "TIDES.Calculator.Necromancers"}}</label>
+        <input type="number" min="0" step="1" name="{{side.key}}.necromancers" value="{{side.s.necromancers}}">
+      </div>
+      {{/if}}
+
+      <h4>{{localize "TIDES.Calculator.Troops"}}</h4>
+      <div class="tides-grid">
+        <label>{{localize "TIDES.Calculator.Untrained"}}</label>
+        <input type="number" min="0" step="1" name="{{side.key}}.untrained" value="{{side.s.untrained}}">
+        <label>{{localize "TIDES.Calculator.Trained"}}</label>
+        <input type="number" min="0" step="1" name="{{side.key}}.trained" value="{{side.s.trained}}">
+        {{#each side.specialists as |sp|}}
+        <label>{{sp.label}}</label>
+        <input type="number" min="0" step="1" name="{{side.key}}.spec.{{sp.id}}" value="{{sp.value}}">
+        {{/each}}
+      </div>
+
+      <h4>{{localize "TIDES.Calculator.Commander"}}</h4>
+      <div class="tides-row">
+        <label>{{localize "TIDES.Calculator.Name"}}</label>
+        <input type="text" name="{{side.key}}.commanderName" value="{{side.s.commanderName}}">
+      </div>
+      <div class="tides-grid">
+        <label>{{localize "TIDES.Calculator.Cha"}}</label>
+        <input type="number" min="-5" max="10" step="1" name="{{side.key}}.cha" value="{{side.s.cha}}">
+      </div>
+
+      {{#unless side.undead}}
+      <h4>{{localize "TIDES.Calculator.Situation"}}</h4>
+      {{#each side.situation as |sit|}}
+      <div class="tides-row">
+        <label>{{sit.label}}</label>
+        <select name="{{side.key}}.situation.{{sit.group}}">
+          <option value="">—</option>
+          {{#each sit.options as |o|}}<option value="{{o.id}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+        </select>
+      </div>
+      {{/each}}
+
+      <h4>{{localize "TIDES.Calculator.Preparation"}}</h4>
+      <div class="tides-checks">
+        {{#each side.prep as |p|}}
+        <label class="tides-check"><input type="checkbox" name="{{side.key}}.prep.{{p.id}}" {{#if p.checked}}checked{{/if}}> {{p.label}}</label>
+        {{/each}}
+      </div>
+      <div class="tides-row">
+        <label>{{localize "TIDES.Calculator.Speech"}}</label>
+        <input type="number" min="0" max="2" step="1" name="{{side.key}}.speech" value="{{side.s.speech}}">
+      </div>
+      {{/unless}}
+
+      {{#if side.isUs}}
+      <h4>{{localize "TIDES.Calculator.Defences"}}</h4>
+      <label class="tides-check"><input type="checkbox" name="{{side.key}}.isDefender" {{#if side.s.isDefender}}checked{{/if}}> {{localize "TIDES.Calculator.Defending"}}</label>
+      <div class="tides-checks">
+        {{#each side.defences as |d|}}
+        <label class="tides-check"><input type="checkbox" name="{{side.key}}.def.{{d.id}}" {{#if d.checked}}checked{{/if}}> {{d.label}}</label>
+        {{/each}}
+      </div>
+      {{/if}}
+
+      <h4>{{localize "TIDES.Calculator.Traits"}}</h4>
+      <div class="tides-checks">
+        {{#each side.traits as |t|}}
+        <label class="tides-check"><input type="checkbox" name="{{side.key}}.trait.{{t.id}}" {{#if t.checked}}checked{{/if}}> {{t.label}}</label>
+        {{/each}}
+      </div>
+    </fieldset>
+    {{/each}}
+  </div>
+</section>

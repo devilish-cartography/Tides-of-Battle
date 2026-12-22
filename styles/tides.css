@@ -1,0 +1,151 @@
+/* Tides of Battle.
+   Matches Mouse0270's "Fantasy RPG UI" when it is loaded, by borrowing its CSS variables
+   (--rpg-ui-*). Every variable has a fallback, so the windows still look right without it.
+   We never change the theme's own files or rules. */
+
+.tides-of-battle {
+  --tides-ink: #2b1d0e;
+  --tides-ink-soft: #5a4630;
+  --tides-accent: #7a1f12;
+  --tides-line: rgba(90, 70, 48, 0.35);
+  --tides-paper: #e9dcc0;
+  --tides-paper-dark: #d8c59f;
+}
+
+/* The window body: the theme's parchment, or a plain parchment colour. */
+.tides-of-battle .window-content {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  padding: 10px;
+  color: var(--tides-ink);
+  background: var(--tides-paper);
+  border-image-source: var(--rpg-ui-background-parchment, none);
+  border-image-slice: 85 fill;
+  border-image-width: 20px;
+  border-width: 15px;
+  border-style: solid;
+  border-color: transparent;
+}
+
+.tides-of-battle .tides-armies { container-type: inline-size; flex: 2 1 0; min-width: 0; overflow-y: auto; }
+.tides-of-battle .tides-results { flex: 1 1 0; min-width: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+
+.tides-of-battle .tides-intro { margin: 0 0 6px; color: var(--tides-ink-soft); font-style: italic; }
+.tides-of-battle .tides-note { margin: 4px 0; color: var(--tides-ink-soft); font-size: 0.9em; font-style: italic; }
+
+/* Buttons: the theme's big button image, or a leather-brown button. */
+.tides-of-battle .tides-toolbar { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.tides-of-battle .tides-button {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 4px 14px;
+  min-height: 32px;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+  border: none;
+  background-color: #6b4a2b;
+  background-image: var(--rpg-ui-button-big, linear-gradient(#8a6038, #5a3c20));
+  background-size: 100% 100%;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.tides-of-battle .tides-button:hover { filter: brightness(1.12); }
+.tides-of-battle .tides-button:active { background-image: var(--rpg-ui-button-big-pressed, linear-gradient(#5a3c20, #8a6038)); }
+
+/* The two army columns. */
+.tides-of-battle .tides-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.tides-of-battle .tides-side {
+  margin: 0;
+  padding: 6px 10px 10px;
+  border: 1px solid var(--tides-line);
+  border-radius: 6px;
+  background: rgba(255, 250, 235, 0.35);
+  min-width: 0;
+}
+.tides-of-battle .tides-side legend {
+  padding: 2px 12px;
+  font-weight: bold;
+  font-size: 1.1em;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+  background-color: var(--tides-accent);
+  background-image: var(--rpg-ui-title-ribbon-red, none);
+  background-size: 100% 100%;
+  border-radius: 3px;
+}
+.tides-of-battle .tides-side-them legend { background-color: #2f3a4a; }
+.tides-of-battle h4 {
+  margin: 10px 0 4px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--tides-line);
+  color: var(--tides-accent);
+  font-size: 0.95em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tides-of-battle .tides-row { display: grid; grid-template-columns: 7.5em 1fr; gap: 6px; align-items: center; margin: 3px 0; }
+.tides-of-battle .tides-grid { display: grid; grid-template-columns: 1fr 4.5em; gap: 3px 6px; align-items: center; }
+.tides-of-battle .tides-row label, .tides-of-battle .tides-grid label { color: var(--tides-ink); }
+.tides-of-battle .tides-checks { display: flex; flex-direction: column; gap: 2px; }
+.tides-of-battle .tides-check { display: flex; align-items: center; gap: 4px; margin: 1px 0; }
+.tides-of-battle .tides-check input { flex: 0 0 auto; margin: 0; }
+
+.tides-of-battle input[type="text"],
+.tides-of-battle input[type="number"],
+.tides-of-battle select {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  color: var(--tides-ink);
+  background: rgba(255, 252, 242, 0.85);
+  border: 1px solid var(--tides-line);
+  border-radius: 3px;
+}
+
+/* Result cards. */
+.tides-of-battle .tides-card {
+  padding: 8px 10px;
+  border: 1px solid var(--tides-line);
+  border-radius: 6px;
+  background: rgba(255, 250, 235, 0.5);
+}
+.tides-of-battle .tides-card-title {
+  margin: 0 0 6px;
+  padding: 3px 8px;
+  border: none;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+  background-color: var(--tides-accent);
+  background-image: var(--rpg-ui-title-iron, none);
+  background-size: 100% 100%;
+  border-radius: 3px;
+  font-size: 1.1em;
+}
+.tides-of-battle .tides-card-them .tides-card-title { background-color: #2f3a4a; }
+.tides-of-battle .tides-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
+.tides-of-battle .tides-stat {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 4px 0;
+  background: var(--tides-paper-dark);
+  border-radius: 4px;
+}
+.tides-of-battle .tides-stat-value { font-size: 1.6em; font-weight: bold; line-height: 1.1; }
+.tides-of-battle .tides-stat-label { font-size: 0.8em; color: var(--tides-ink-soft); text-transform: uppercase; }
+.tides-of-battle .tides-bonus { display: flex; justify-content: space-between; margin-top: 6px; font-weight: bold; border-top: 1px solid var(--tides-line); padding-top: 4px; }
+.tides-of-battle .tides-parts { list-style: none; margin: 2px 0 0; padding: 0; font-size: 0.9em; }
+.tides-of-battle .tides-parts li { display: flex; justify-content: space-between; gap: 6px; color: var(--tides-ink-soft); }
+.tides-of-battle .tides-parts .tides-none { font-style: italic; }
+.tides-of-battle details summary { cursor: pointer; color: var(--tides-ink-soft); font-size: 0.9em; }
+.tides-of-battle .tides-seen {
+  margin-top: 8px; padding: 4px 6px;
+  background: rgba(47, 58, 74, 0.12);
+  border-radius: 4px;
+  font-size: 0.95em;
+}
+.tides-of-battle .tides-seen span { color: var(--tides-ink-soft); margin-right: 4px; }
+
+/* Narrow windows: stack everything. */
+@container (max-width: 520px) {
+  .tides-of-battle .tides-columns { grid-template-columns: 1fr; }
+}
