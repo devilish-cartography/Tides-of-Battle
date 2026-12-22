@@ -222,6 +222,27 @@ Encounters can remove a defence for a while. For example, "The gate is breached!
   The figures are the defenders' win rate. With +1, the boost roughly cancels the risings. With +2, a party that hunts the necromancers does better than if there were no risings at all.
 - **Why it matters:** grinding alone can't beat a large horde. 1,000 zombies have 146 HP, so even at 3 HP per loss that takes about 100 rounds. The defenders would break long before then, so hunting the necromancers is the real way to win. That makes a strong reason for the party to go on missions.
 
+## Reinforcements and saved armies (Decided, 21 Dec 2026)
+The GM can save armies, then load them into a battle or bring them in mid-battle as reinforcements, whenever the story calls for it: an ally's troops arrive, or the enemy's second wave crests the hill. Either side can be reinforced.
+
+- **HP: recount.** Work out HP as if the two armies had always been one (combined troops through the HP brackets). Then add the difference to both maximum and current HP, so damage already taken is kept. Because of the brackets, a big army gains less per soldier.
+- **Morale: recount plus an arrival boost.** The side's maximum Morale rises by the difference in troop Morale (combined minus before). Current Morale rises by that difference **plus 1** for the sight of allies arriving, capped at the new maximum. Situation and preparation aren't counted again.
+- **Bonuses** (trained share, specialists, outnumbering) follow from the combined troops from the next Clash on.
+- **Leaders:** arriving officers join the side and can lead detachments. An arriving commander takes command only if the side has no commander standing (slain, captured or none). The new commander's Charisma bonus then applies.
+- **Undead:** HP is recounted the same way, and there is no Morale. Arriving necromancers join the horde's count.
+- **Saved armies** stay in the world, for the GM only. A saved army keeps its troops, commander, situation, preparation and traits. Defences belong to the place, not the army: loading an army into "Our army" keeps the current defences, and the enemy never has any.
+
+Worked examples (the village of 60 untrained / 20 trained / 5 cavalry being reinforced):
+
+| Arriving | HP | Morale maximum | Current Morale |
+|---|---|---|---|
+| 40 trained | +13 | +1 | +2 (capped) |
+| 100 untrained | +17 | +1 | +2 (capped) |
+| 20 cavalry | +13 | +1 | +2 (capped) |
+| 300 untrained | +50 | +2 | +3 (capped) |
+
+The O6 encounter (Reinforcements sighted) still works as written: the party escorts them in for a flat HP gain.
+
 ## Encounters (based on FF's encounter system)
 
 ### How they work
