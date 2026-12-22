@@ -1,9 +1,9 @@
 {
   "TIDES": {
     "Calculator": {
-      "Title": "Tides of Battle: Army Calculator",
-      "Open": "Open the Army Calculator",
-      "Hint": "Describe two armies and see their HP, Morale and roll bonuses, worked out by the Tides of Battle rules.",
+      "Title": "Tides of Battle (GM)",
+      "Open": "Open Tides of Battle (GM)",
+      "Hint": "Run the battle and describe or save armies. Also on the rook button in the left toolbar (Token Controls).",
       "Intro": "Describe both armies. HP, Morale and the d20 bonuses update as you type.",
       "Example": "Load the example battle",
       "Clear": "Clear both armies",
@@ -44,8 +44,8 @@
       "Error": "Something in these armies couldn't be worked out. Check the browser console (F12) for details."
     },
     "Toolbar": {
-      "Open": "Tides of Battle: Army Calculator",
-      "Battle": "Tides of Battle: Battle"
+      "GM": "Tides of Battle (GM): run the battle and set up armies",
+      "Battle": "Tides of Battle: the battle"
     },
     "Saved": {
       "Title": "Saved armies",
@@ -87,17 +87,18 @@
       "LullNext": "A lull in the fighting: the next Clash! won't roll.",
       "Ledger": "Battle ledger (GM only)",
       "SetupIntro": "Choose the two armies and start the battle. Players see the battle window too, with the enemy shown only in words.",
-      "NothingYet": "There are no armies yet. Open the Army Calculator, describe both armies (or save some), then come back here.",
+      "NothingYet": "There are no armies yet. Describe both armies (or save some) on the Armies tab, then come back here.",
       "Name": "Battle name",
       "DefaultName": "The battle",
-      "FromCalcUs": "Army Calculator, our army: {name}",
-      "FromCalcThem": "Army Calculator, the enemy: {name}",
+      "FromCalcUs": "Armies tab, our army: {name}",
+      "FromCalcThem": "Armies tab, the enemy: {name}",
       "FromSaved": "Saved: {name}",
-      "DefencesNote": "Defences belong to the place: they come from the Army Calculator's Our army column.",
+      "DefencesNote": "Defences belong to the place: they come from the Armies tab's Our army column.",
       "Start": "Start the battle",
       "PickBoth": "Choose an army for both sides.",
       "NoTroops": "That army has no troops. Add some in the Army Calculator.",
-      "NoBattle": "No battle is being fought right now. When the GM starts one, it appears here."
+      "NoBattle": "No battle is being fought right now. When the GM starts one, it appears here.",
+      "PreviewNote": "This is exactly what your players see. Run the battle from the rook button."
     },
     "Card": {
       "Round": "Round {n}",
@@ -115,6 +116,14 @@
       "Begins": "The battle begins: <b>{us}</b> against <b>{them}</b>.",
       "ReinforceUs": "Reinforcements! <b>{name}</b> join {side}: +{hp} HP, +{morale} Morale.",
       "ReinforceThem": "Reinforcements! <b>{name}</b> join {side}."
+    },
+    "GM": {
+      "Title": "Tides of Battle (GM)",
+      "Tab": {
+        "battle": "Battle",
+        "armies": "Armies"
+      },
+      "ToArmies": "Go to the Armies tab"
     }
   }
 }

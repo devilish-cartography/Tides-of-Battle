@@ -1,17 +1,12 @@
 // Tides of Battle - Foundry entry point.
 // The rules live in ./engine (plain JavaScript, no Foundry code, tested with Node).
 import * as Engine from "./engine/index.js";
-import { ArmyCalculator, savedArmies, toArmy } from "./apps/army-calculator.js";
-import { BattleWindow } from "./apps/battle-window.js";
+import { savedArmies, toArmy } from "./apps/army-form.js";
+import { GMWindow } from "./apps/gm-window.js";
+import { PlayerView } from "./apps/battle-window.js";
 
 export const ID = "tides-of-battle";
 
-/** Open the Army Calculator, or bring it to the front if it is already open. */
-function openCalculator() {
-  const open = foundry.applications.instances.get(ArmyCalculator.DEFAULT_OPTIONS.id);
-  if (open) return open.bringToFront();
-  return new ArmyCalculator().render({ force: true });
-}
 
 Hooks.once("init", () => {
   // Remembers what the GM last typed into the Army Calculator (this browser only).
@@ -23,8 +18,9 @@ Hooks.once("init", () => {
   game.settings.register(ID, "battle", {
     scope: "world", config: false, type: Object, default: {},
     onChange: value => {
-      BattleWindow.refresh();
-      if (value?.id && value.id !== lastBattleId && !game.user.isGM) BattleWindow.open();
+      GMWindow.refresh();
+      foundry.applications.instances.get(PlayerView.DEFAULT_OPTIONS.id)?.render();
+      if (value?.id && value.id !== lastBattleId && !game.user.isGM) PlayerView.open();
       lastBattleId = value?.id ?? null;
     }
   });
@@ -35,15 +31,18 @@ Hooks.once("init", () => {
     label: "TIDES.Calculator.Open",
     hint: "TIDES.Calculator.Hint",
     icon: "fa-solid fa-chess-rook",
-    type: ArmyCalculator,
+    type: GMWindow,
     restricted: true
   });
 
   // For macros and other modules: game.modules.get("tides-of-battle").api
   game.modules.get(ID).api = {
     engine: Engine,
-    openCalculator,
-    openBattle: () => BattleWindow.open(),
+    /** The GM window, on the Battle or Armies tab. */
+    openGM: tab => GMWindow.open(tab),
+    openCalculator: () => GMWindow.open("armies"),
+    /** The players' view of the battle (read-only). */
+    openBattle: () => PlayerView.open(),
     armies: {
       /** Every saved army: [{ id, name, side }]. */
       list: savedArmies,
@@ -54,16 +53,16 @@ Hooks.once("init", () => {
   console.log(`${ID} | Ready to turn the tide.`);
 });
 
-// Buttons in the left toolbar, under Token Controls: the battle (everyone) and the Army Calculator (GM only).
+// Buttons in the left toolbar, under Token Controls: the rook (GM window) and the shield (the players' view).
 // v13+ passes the controls as an object keyed by name, each with its tools keyed by name.
 Hooks.on("getSceneControlButtons", controls => {
   const tokens = controls?.tokens ?? (Array.isArray(controls) ? controls.find(c => c.name === "token") : null);
   if (!tokens) return;
   const tools = [
-    // The battle: everyone (players get a read-only view).
-    { name: "tides-of-battle-battle", title: "TIDES.Toolbar.Battle", icon: "fa-solid fa-shield-halved", order: 100, button: true, visible: true, onChange: () => BattleWindow.open() },
-    // The Army Calculator: the GM only.
-    { name: "tides-of-battle", title: "TIDES.Toolbar.Open", icon: "fa-solid fa-chess-rook", order: 101, button: true, visible: game.user.isGM, onChange: () => openCalculator() }
+    // The GM window: run the battle, set up armies. The GM only.
+    { name: "tides-of-battle", title: "TIDES.Toolbar.GM", icon: "fa-solid fa-chess-rook", order: 100, button: true, visible: game.user.isGM, onChange: () => GMWindow.open() },
+    // The players' view of the battle (read-only). The GM sees it too, as a preview.
+    { name: "tides-of-battle-battle", title: "TIDES.Toolbar.Battle", icon: "fa-solid fa-shield-halved", order: 101, button: true, visible: true, onChange: () => PlayerView.open() }
   ];
   for (const tool of tools) {
     if (Array.isArray(tokens.tools)) tokens.tools.push({ ...tool, onClick: tool.onChange });
