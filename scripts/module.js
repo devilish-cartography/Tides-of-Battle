@@ -4,6 +4,7 @@ import * as Engine from "./engine/index.js";
 import { savedArmies, toArmy } from "./apps/army-form.js";
 import { GMWindow } from "./apps/gm-window.js";
 import { PlayerView, applyPlayerChoice, SOCKET } from "./apps/battle-window.js";
+import { registerSkirmishHooks } from "./apps/skirmish.js";
 
 export const ID = "tides-of-battle";
 
@@ -32,6 +33,16 @@ Hooks.once("init", () => {
       if (msg?.type === "choose" && game.users.activeGM?.isSelf) applyPlayerChoice(msg);
     });
   });
+
+  // Skirmishes: how many combat rounds make one Clash round (DESIGN.md: 2). 0 = never ask.
+  game.settings.register(ID, "skirmishRounds", {
+    name: "TIDES.Settings.SkirmishRounds", hint: "TIDES.Settings.SkirmishRoundsHint",
+    scope: "world", config: true, type: Number, default: 2, range: { min: 0, max: 6, step: 1 }
+  });
+  registerSkirmishHooks();
+  // Encounter cards show a running skirmish's combat round, so redraw them when combats change.
+  const redraw = () => { GMWindow.refresh(); foundry.applications.instances.get(PlayerView.DEFAULT_OPTIONS.id)?.render(); };
+  for (const hook of ["createCombat", "updateCombat", "deleteCombat"]) Hooks.on(hook, combat => { if (combat?.flags?.[ID]?.skirmish) redraw(); });
 
   game.settings.registerMenu(ID, "calculatorMenu", {
     name: "TIDES.Calculator.Title",
