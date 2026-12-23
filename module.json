@@ -2,7 +2,7 @@
   "id": "tides-of-battle",
   "title": "Tides of Battle",
   "description": "Mass combat without hundreds of dice: each army has HP and Morale, two opposed d20 contests a round, and battlefield encounters for the party to take on.",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "authors": [
     {
       "name": "devilish-cartography"

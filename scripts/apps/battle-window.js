@@ -256,7 +256,7 @@ export const BATTLE_ACTIONS = {
         b.lastClash = r.skipped ? { round: b.round, lull: true } : { round: r.round, hp: { totals: r.hp.totals, loser: r.hp.loser }, morale: { totals: r.morale.totals, loser: r.morale.loser } };
         return out;
       });
-      if (res) await postClash(res.b, res.out.result, rolls, res.out.drawn, res.news);
+      if (res) await postClash(res.b, res.out.result, rolls, res.out.drawn, res.news, preview.sides);
     } finally {
       if (button) button.disabled = false;
     }
