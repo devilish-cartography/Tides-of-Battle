@@ -21,7 +21,19 @@ The game rules are in `DESIGN.md`, and all of them are decided. This file is abo
 ## 2. Build phases
 Each phase ends with something you can try in Foundry.
 
-**Status (22 Dec 2026, Phase 3 built, v0.3.0):**
+**Status (22 Dec 2026, Phase 4 built, v0.4.0):**
+- **Most undead rules were already in the engine** from Phase 1: mindless armies, necromancers splitting the horde, the middle-path HP loss, `fallenRise` and `killNecromancer`, and the Decisive Blow.
+- **Phase 4 added:**
+  - **News for chat:** `news(b, item)` collects what happened while `b.news` is an array. `change()` in battle-window.js sets it, then takes it and deletes it before saving. `newsLines`/`newsBlock` in clash-card.js word it for players.
+    - The Clash card has an "As round N ends" block.
+    - The items are: strike, rise, ongoing, expired, arrive, necro, commander and holy.
+  - **`risingPreview(b)`** shows a rising without making it.
+  - **GM buttons on the army cards:** Necromancer slain, The fallen rise (with the preview), and Commander falls (slain or captured).
+  - **Players** see "Necromancers slain: N" and the consecrated-ground note.
+  - **Rule fix (DESIGN.md updated):** a rising that raises 0 HP costs no Morale.
+- **Not done:** undead on *our* side. The engine raises the dead only for "them", and the Armies tab still lets our side be undead. Ask the user if a necromancer-led party army is wanted.
+
+**Earlier status (22 Dec 2026, Phase 3 built, v0.3.0):**
 - **The round order** is in `playRound()`: it ends the last round (`advanceRound`), Clashes, and draws. The engine also has `takeShortcut` and `dismissEncounter`. All are tested (30 tests).
 - **Encounters** show in both windows (`battle.hbs`). Players click **Go after this** in the PlayerView; the click goes over the module socket (`"socket": true`) to the active GM's browser, which runs `applyPlayerChoice`.
 - **GM controls:** Go after this (for the party), Shortcut, Success / Partial / Failure, Send detachment (Foundry Roll, DC 14), Attack the other side (W5), Dismiss, Split the party, auto-draw on/off, Draw one now, and Add a specific encounter.

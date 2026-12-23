@@ -201,7 +201,7 @@ Encounters can remove a defence for a while. For example, "The gate is breached!
 - **Decided:** the Morale contest stays against undead. Undead can't lose Morale, but the living can, because a relentless horde wears down their nerve.
 - **Decided, "The Fallen Rise":** an entry on the encounter table. When it comes up, the living's HP lost since the last rising join the horde, 1 HP for 1 HP, and are shared among the necromancers still alive. The party can try to stop it in a skirmish, for example by burning the dead or killing the ghouls dragging them off.
   - **How many rise (Decided):** in proportion to the necromancers still alive (necromancers alive ÷ starting necromancers), rounded down. For example, with 3 necromancers: all 3 raise 100% of the fallen, 2 raise ⅔, and 1 raises ⅓. Every kill weakens the rising.
-  - **Morale:** if the risen join the fight, the living lose **1 Morale**, because they are fighting their own friends.
+  - **Morale:** if the risen join the fight, the living lose **1 Morale**, because they are fighting their own friends. If none rise (nothing lost since the last rising, or too few necromancers left), no Morale is lost.
   - **Stops completely** once all the necromancers are dead.
 - **Decided, "Decisive Blow":**
   - **A necromancer slain:** the army that killed them gains **+1 Morale**. Undead have no Morale to lose.
@@ -379,7 +379,7 @@ Each Opportunity has its own **window** (Decided): how many Clash rounds it stay
 **Undead only**
 | # | Encounter | Kind | The party deals with it | Ignored or failed |
 |---|---|---|---|---|
-| U1 | **The Fallen Rise** (Decided) | Threat | The rising is stopped | The fallen rise, shared out by necromancers alive, and us −1 Morale |
+| U1 | **The Fallen Rise** (Decided) | Threat | The rising is stopped | The fallen rise, shared out by necromancers alive, and us −1 Morale (only if any rise) |
 | U2 | **Necromancer exposed** (window: 2 rounds) | Opportunity | Slain: the horde loses its share of current HP, us +1 Morale | It slips away |
 | U3 | **Abomination** (bone colossus, flesh golem) | Threat | The threat ends | Us −2 HP a round until it's destroyed |
 | U4 | **Wailing banshee** | Threat | Silenced | Us −1 Morale a round until it's silenced |

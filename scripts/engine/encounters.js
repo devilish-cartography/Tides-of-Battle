@@ -56,7 +56,7 @@ export const ENCOUNTERS = [
     text: "A monster drawn to the slaughter attacks whichever side the GM chooses (-1 HP a round) until the party or that side deals with it." },
   // ---- Undead only ----
   { id: "U1", name: "The Fallen Rise", kind: "T", tag: "undead", distance: 1, challenge: "fight", detachable: false, timer: 1,
-    text: "Unless stopped, the fallen rise: the HP we lost since the last rising join the horde (in proportion to necromancers still alive), and us -1 Morale." },
+    text: "Unless stopped, the fallen rise: the HP we lost since the last rising join the horde (in proportion to necromancers still alive), and us -1 Morale if any rise." },
   { id: "U2", name: "Necromancer exposed", kind: "O", tag: "undead", distance: 2, challenge: "fight", window: 2,
     text: "Slain: the horde loses that necromancer's share of its current HP, us +1 Morale." },
   { id: "U3", name: "Abomination", kind: "T", tag: "undead", distance: 0, challenge: "fight", detachable: true,

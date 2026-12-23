@@ -269,3 +269,15 @@
 .chat-message .tides-card-encounter h4 { margin: 0; border: none; }
 .chat-message .tides-card-encounter p { margin: 2px 0; }
 .chat-message .tides-card-meta { font-size: 0.85em; opacity: 0.75; }
+
+/* ---- Phase 4: undead and leaders ---- */
+.tides-of-battle .tides-leaders { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
+.tides-of-battle .tides-leaders:empty { display: none; }
+.tides-of-battle .tides-rising { flex-basis: 100%; margin: 2px 0; font-size: 0.85em; font-style: italic; opacity: 0.85; }
+.tides-of-battle .tides-undead-note { margin: 4px 0 0; font-size: 0.9em; }
+.tides-of-battle .tides-holy { border-left: 3px solid #c9a227; padding-left: 6px; }
+.chat-message .tides-card-text > p { margin: 2px 0; }
+.chat-message .tides-card-news { margin: 2px 0 4px; padding: 3px 6px; border-left: 4px solid #4a3b5c; background: rgba(0, 0, 0, 0.05); }
+.chat-message .tides-card-news h4 { margin: 0 0 2px; font-size: 0.9em; text-transform: uppercase; letter-spacing: 0.04em; border: none; }
+.chat-message .tides-card-news ul { margin: 0; padding-left: 1.1em; }
+.chat-message .tides-card-news li { margin: 1px 0; }
