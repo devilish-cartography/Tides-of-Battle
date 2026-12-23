@@ -21,6 +21,9 @@ The game rules are in `DESIGN.md`, and all of them are decided. This file is abo
 ## 2. Build phases
 Each phase ends with something you can try in Foundry.
 
+**Status (23 Dec 2026, v0.6.2):**
+- **Fix: the GM window's tabs didn't respond to clicks.** Foundry's ApplicationV2 treats `data-action="tab"` as its own built-in tab action (`_onClickTab`, which needs `data-group`) and never calls a module's handler of that name. The action is now `switchTab`. Earlier tests switched tabs by script, so they missed it. Test buttons with real mouse clicks. The other reserved names are `close` and `toggleControls`.
+
 **Status (23 Dec 2026, v0.6.1):**
 - **The Clash card was redesigned** to the user's mockup. `postClash(b, result, rolls, drawn, news, start)` in clash-card.js, where `start` = the armies at the start of the round (the Clash handler's `preview.sides`). The rows are:
   1. the red banner (rook icon, battle name and round), kept from the old card at the user's request;
