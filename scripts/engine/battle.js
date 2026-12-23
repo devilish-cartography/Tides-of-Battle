@@ -38,6 +38,14 @@ export function log(b, text, data) {
   b.ledger.push({ round: b.round, text, ...(data ? { data } : {}) });
 }
 
+/**
+ * News for the chat card: what happened, in a form the module can word safely for players.
+ * Collected only while b.news is an array (the caller sets b.news = [] before a change and takes it after).
+ */
+export function news(b, item) {
+  if (Array.isArray(b.news)) b.news.push(item);
+}
+
 // ---------------------------------------------------------------- HP and Morale changes
 
 /** Change HP (negative = loss). Living HP lost by "us" is remembered for The Fallen Rise. */
@@ -313,8 +321,8 @@ export function resolveEncounter(b, uid, outcome, opts = {}) {
       break;
     case "U2": done(); killNecromancer(b, "them", { partial: !full }); break;
     case "U6": done();
-      if (full) { b.noRiseForever = true; log(b, "The ground is consecrated: no more rising this battle."); }
-      else { b.noRiseUntil = b.round + 3; log(b, "Partly consecrated: no rising for 3 rounds."); }
+      if (full) { b.noRiseForever = true; log(b, "The ground is consecrated: no more rising this battle."); news(b, { type: "holy" }); }
+      else { b.noRiseUntil = b.round + 3; log(b, "Partly consecrated: no rising for 3 rounds."); news(b, { type: "holy", until: b.noRiseUntil }); }
       break;
     default: done();
   }
@@ -461,6 +469,7 @@ export function slayCommander(b, side) {
   const a = b.sides[side];
   if (!a.commander || a.commander.status === "slain") return;
   a.commander.status = "slain";
+  news(b, { type: "commander", side, status: "slain", name: a.commander.name });
   log(b, `${a.name}'s commander${a.commander.name ? ` ${a.commander.name}` : ""} is slain.`);
   changeMorale(b, side, -2, "commander slain");
   changeMorale(b, other(side), 1, "a decisive blow");
@@ -471,6 +480,7 @@ export function captureCommander(b, side) {
   const a = b.sides[side];
   if (!a.commander || a.commander.status !== "active") return;
   a.commander.status = "captured";
+  news(b, { type: "commander", side, status: "captured", name: a.commander.name });
   log(b, `${a.name}'s commander${a.commander.name ? ` ${a.commander.name}` : ""} is captured.`);
   changeMorale(b, side, -1, "commander captured");
 }
@@ -484,9 +494,14 @@ export function killNecromancer(b, side = "them", { partial = false } = {}) {
   const nec = a.necromancers;
   if (!nec || nec.alive <= 0) return;
   const share = Math.round(a.hp / nec.alive);
-  if (partial) { changeHP(b, side, -Math.floor(share / 2), "a necromancer wounded"); return; }
+  if (partial) {
+    news(b, { type: "necro", side, partial: true });
+    changeHP(b, side, -Math.floor(share / 2), "a necromancer wounded");
+    return;
+  }
   nec.alive--;
   log(b, `A necromancer falls (${nec.alive} of ${nec.start} left).`);
+  news(b, { type: "necro", side, alive: nec.alive, start: nec.start, collapse: nec.alive === 0 });
   if (nec.alive === 0) changeHP(b, side, -a.hp, "the last necromancer falls - the horde collapses");
   else changeHP(b, side, -share, "a necromancer's share of the horde collapses");
   changeMorale(b, other(side), 1, "a decisive blow");
@@ -494,20 +509,33 @@ export function killNecromancer(b, side = "them", { partial = false } = {}) {
 
 /**
  * The Fallen Rise. full: all the fallen rise and no Morale is lost (Dark ritual).
- * Otherwise the share rising = necromancers alive / starting necromancers (rounded down), and us -1 Morale.
+ * Otherwise the share rising = necromancers alive / starting necromancers (rounded down), and us -1 Morale if any rise.
  */
 export function fallenRise(b, { full = false } = {}) {
-  const { us, them } = b.sides;
-  const nec = them.necromancers;
-  if (them.kind !== "undead" || !nec || nec.alive <= 0) { log(b, "No necromancers left: the dead stay dead."); return 0; }
-  if (b.noRiseForever || b.round <= b.noRiseUntil) { log(b, "Consecrated ground: the dead stay dead."); return 0; }
-  const lost = us.hpLostSinceRising;
-  const amount = full ? lost : Math.floor(lost * nec.alive / nec.start);
+  const { us } = b.sides;
+  const p = risingPreview(b, { full });
+  if (p.blocked === "none") { log(b, "No necromancers left: the dead stay dead."); news(b, { type: "rise", blocked: "none" }); return 0; }
+  if (p.blocked === "consecrated") { log(b, "Consecrated ground: the dead stay dead."); news(b, { type: "rise", blocked: "consecrated" }); return 0; }
+  const { lost, amount } = p;
   us.hpLostSinceRising = 0;
   log(b, `The fallen rise: ${amount} of ${lost} HP of our dead join the horde.`);
+  news(b, { type: "rise", full, amount, lost });
   if (amount) changeHP(b, "them", amount, "the fallen rise");
-  if (!full) changeMorale(b, "us", -1, "fighting their own fallen");
+  if (!full && amount > 0) changeMorale(b, "us", -1, "fighting their own fallen"); // only if the risen join the fight
   return amount;
+}
+
+/**
+ * What a Fallen Rise would do now, without doing it: { lost, amount, blocked }.
+ * blocked: "none" (no undead necromancers left), "consecrated" (holy ground), or null.
+ */
+export function risingPreview(b, { full = false } = {}) {
+  const { us, them } = b.sides;
+  const nec = them.necromancers;
+  const lost = us.hpLostSinceRising ?? 0;
+  if (them.kind !== "undead" || !nec || nec.alive <= 0) return { lost, amount: 0, blocked: "none" };
+  if (b.noRiseForever || b.round <= b.noRiseUntil) return { lost, amount: 0, blocked: "consecrated" };
+  return { lost, amount: full ? lost : Math.floor(lost * nec.alive / nec.start), blocked: null };
 }
 
 /** Healers / priests restore 1 HP once per battle. */
@@ -534,14 +562,15 @@ export function endRound(b) {
     if (!activeStatuses.has(e.status)) continue;
     const def = ENCOUNTER_BY_ID[e.id];
     switch (e.id) {
-      case "T1": changeHP(b, "us", -1, "Breakthrough"); break;
-      case "U3": changeHP(b, "us", -2, "Abomination"); break;
-      case "U4": changeMorale(b, "us", -1, "the banshee's wail"); break;
-      case "W5": changeHP(b, e.target, -1, "something wild"); break;
-      case "T4": changeMorale(b, "us", -1, "the village burns"); if (--e.ticks <= 0) { e.status = "resolved"; e.outcome = "burned out"; } break;
+      case "T1": news(b, { type: "ongoing", name: e.name, side: "us", stat: "hp", n: -changeHP(b, "us", -1, "Breakthrough") }); break;
+      case "U3": news(b, { type: "ongoing", name: e.name, side: "us", stat: "hp", n: -changeHP(b, "us", -2, "Abomination") }); break;
+      case "U4": news(b, { type: "ongoing", name: e.name, side: "us", stat: "morale", n: -changeMorale(b, "us", -1, "the banshee's wail") }); break;
+      case "W5": news(b, { type: "ongoing", name: e.name, side: e.target, stat: "hp", n: -changeHP(b, e.target, -1, "something wild") }); break;
+      case "T4": news(b, { type: "ongoing", name: e.name, side: "us", stat: "morale", n: -changeMorale(b, "us", -1, "the village burns") }); if (--e.ticks <= 0) { e.status = "resolved"; e.outcome = "burned out"; } break;
     }
     if (def.timer && e.fireRound != null && b.round >= e.fireRound && activeStatuses.has(e.status)) {
       e.status = "resolved"; e.outcome = "struck";
+      news(b, { type: "strike", id: e.id, name: e.name });
       if (b.parties.some(p => p.target === e.uid)) for (const p of b.parties) if (p.target === e.uid) { p.target = null; p.travel = 0; }
       switch (e.id) {
         case "T3": us.lostDefences.push("palisade", "stoneWalls"); log(b, "The sappers bring down the wall: its bonus is lost for good."); break;
@@ -555,6 +584,7 @@ export function endRound(b) {
     if (def.kind === "O" && e.status === "open" && def.window != null && b.round >= e.drawnRound + def.window - 1) {
       e.status = "expired";
       log(b, `"${e.name}": the chance has passed.`);
+      news(b, { type: "expired", name: e.name });
     }
   }
   for (const p of b.parties) {
@@ -562,6 +592,7 @@ export function endRound(b) {
       p.travel--;
       const e = b.encounters.find(x => x.uid === p.target);
       log(b, p.travel ? `${p.name} is on the way to "${e?.name}".` : `${p.name} arrives at "${e?.name}".`);
+      if (!p.travel) news(b, { type: "arrive", party: p.name, name: e?.name });
     }
   }
   for (const o of us.officers) if (o.status === "busy") o.status = "ready";

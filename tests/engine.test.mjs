@@ -403,3 +403,66 @@ test("Shortcuts cut travel by 1; dismissing an encounter clears its effect", () 
   E.dismissEncounter(b, cmd.uid);
   assert.equal(b.parties[0].target, null);
 });
+
+test("Rising preview: shows what would rise without changing anything; blocked by consecration or no necromancers", () => {
+  const b = E.createBattle({ us: { troops: { untrained: 100 } }, them: horde() });
+  E.changeHP(b, "us", -9, "test");
+  assert.deepEqual(E.risingPreview(b), { lost: 9, amount: 9, blocked: null });
+  b.sides.them.necromancers.alive = 2;
+  assert.deepEqual(E.risingPreview(b), { lost: 9, amount: 6, blocked: null });
+  assert.equal(E.risingPreview(b, { full: true }).amount, 9);
+  assert.equal(b.sides.us.hpLostSinceRising, 9, "a preview changes nothing");
+  b.noRiseUntil = b.round;
+  assert.equal(E.risingPreview(b).blocked, "consecrated");
+  b.noRiseUntil = 0;
+  b.sides.them.necromancers.alive = 0;
+  assert.equal(E.risingPreview(b).blocked, "none");
+  const living = E.createBattle({ us: village(), them: raiders() });
+  assert.equal(E.risingPreview(living).blocked, "none");
+});
+
+test("News for chat: the Fallen Rise striking at the end of a round, necromancers and commanders", () => {
+  const b = E.createBattle({ us: { troops: { untrained: 100 } }, them: horde() });
+  E.changeHP(b, "us", -6, "test");
+  b.news = [];
+  E.addEncounter(b, "U1");
+  // Drawn in round 1 with a 1-round timer: it strikes at the end of round 2, when the third Clash! is pressed.
+  E.playRound(b, roll(10, 10, 10, 10));
+  E.playRound(b, roll(10, 10, 10, 10));
+  assert.equal(b.news.length, 0);
+  E.playRound(b, roll(10, 10, 10, 10));
+  const types = b.news.map(n => n.type);
+  assert.deepEqual(types.slice(0, 2), ["strike", "rise"]);
+  const rise = b.news[1];
+  assert.ok(rise.lost >= 6, "everything lost since the last rising counts");
+  assert.equal(rise.amount, rise.lost, "all 3 necromancers alive: all the fallen rise");
+  b.news = [];
+  E.killNecromancer(b, "them");
+  assert.deepEqual(b.news[0], { type: "necro", side: "them", alive: 2, start: 3, collapse: false });
+  b.news = [];
+  E.slayCommander(E.createBattle({ us: village(), them: raiders() }), "them"); // no news array: nothing collected, no error
+  const v = E.createBattle({ us: village(), them: raiders() });
+  v.news = [];
+  E.captureCommander(v, "them");
+  assert.deepEqual(v.news, [{ type: "commander", side: "them", status: "captured", name: "Warlord" }]);
+});
+
+test("Killing the last necromancer collapses the horde and ends the battle", () => {
+  const b = E.createBattle({ us: { troops: { untrained: 100 } }, them: horde(300, 1) });
+  b.news = [];
+  E.killNecromancer(b, "them");
+  assert.equal(b.sides.them.hp, 0);
+  assert.equal(b.ended.winner, "us");
+  assert.equal(b.news[0].collapse, true);
+});
+
+test("A rising with nobody to raise costs no Morale", () => {
+  const b = E.createBattle({ us: village(), them: horde() });
+  const m = b.sides.us.morale;
+  assert.equal(E.fallenRise(b), 0);
+  assert.equal(b.sides.us.morale, m);
+  E.changeHP(b, "us", -1, "test");
+  b.sides.them.necromancers.alive = 1; // 1 of 3: floor(1/3) = 0 rise
+  assert.equal(E.fallenRise(b), 0);
+  assert.equal(b.sides.us.morale, m);
+});

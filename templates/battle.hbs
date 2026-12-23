@@ -8,6 +8,7 @@
 
   {{#if ended}}<p class="tides-ended tides-ended-{{endedClass}}">{{ended}}</p>{{/if}}
   {{#if lull}}<p class="tides-note">{{localize "TIDES.Battle.LullNext"}}</p>{{/if}}
+  {{#if holyGround}}<p class="tides-note tides-holy"><i class="fa-solid fa-sun"></i> {{holyGround}}</p>{{/if}}
 
   <div class="tides-armies-row">
     {{#each sides as |s|}}
@@ -32,7 +33,16 @@
         {{#if s.necromancers}}<li><span>{{localize "TIDES.Calculator.Necromancers"}}</span><b>{{s.necromancers}}</b></li>{{/if}}
       </ul>
       {{/if}}
+      {{#unless s.numbers}}{{#if s.necroSlain}}<p class="tides-undead-note"><i class="fa-solid fa-skull"></i> {{localize "TIDES.Undead.SlainCount" n=s.necroSlain}}</p>{{/if}}{{/unless}}
       {{#if ../isGM}}
+      <div class="tides-leaders">
+        {{#if s.canCommander}}<button type="button" class="tides-button tides-small" data-action="commanderFalls" data-side="{{s.key}}" data-tooltip="{{localize "TIDES.Undead.CommanderHint"}}"><i class="fa-solid fa-crown"></i> {{localize "TIDES.Undead.CommanderFalls"}}</button>{{/if}}
+        {{#if s.canSlayNecro}}<button type="button" class="tides-button tides-small" data-action="slayNecro" data-side="{{s.key}}" data-tooltip="{{localize "TIDES.Undead.SlayNecroHint"}}"><i class="fa-solid fa-skull"></i> {{localize "TIDES.Undead.SlayNecro"}}</button>{{/if}}
+        {{#if s.rising}}
+        <p class="tides-rising"><i class="fa-solid fa-hand-back-fist"></i> {{s.rising.text}}</p>
+        {{#if s.rising.canRise}}<button type="button" class="tides-button tides-small" data-action="fallenRise" data-tooltip="{{localize "TIDES.Undead.RiseHint"}}"><i class="fa-solid fa-person-falling-burst"></i> {{localize "TIDES.Undead.Rise"}}</button>{{/if}}
+        {{/if}}
+      </div>
       <div class="tides-gm-bonus">
         <span data-tooltip="{{s.hpTip}}">{{localize "TIDES.Calculator.HPRoll"}} <b>d20 {{s.hpBonus}}</b></span>
         <span data-tooltip="{{s.moraleTip}}">{{localize "TIDES.Calculator.MoraleRoll"}} <b>d20 {{s.moraleBonus}}</b></span>

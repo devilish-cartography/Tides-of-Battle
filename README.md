@@ -94,7 +94,7 @@ Open the rook's **Battle** tab.
   - rolls both contests with Foundry's dice (Dice So Nice shows them);
   - posts the result to chat;
   - moves the bars;
-  - moves on to the next round.
+  - first ends the previous round, if it was played (see "How a round runs" below).
 
   Press it whenever you're ready, whether or not the party is in the middle of something.
 - **Reinforce:** choose a saved army under either side, then click **Reinforce** to bring it in. That side's HP is recounted with the damage already taken kept, and its Morale rises by the recount plus 1. A chat card announces the arrival. For the enemy, it only names who arrived.
@@ -135,7 +135,36 @@ After each **Clash!**, an encounter is drawn: a **Threat**, an **Opportunity** o
 2. The party chooses, travels and plays things out.
 3. The next **Clash!** ends the round: ongoing Threats hit, timers and windows run out, and the party moves 1 round closer. Then it plays the next round.
 
-### 7. Use it from a macro (optional)
+### 7. Undead hordes and fallen leaders
+
+Set an enemy's **Type** to **Undead horde** on the Armies tab and enter how many **Necromancers** lead it. The horde splits evenly between them.
+
+**How undead fight:**
+- They have no Morale. Their Morale bar reads *Relentless*, and they fight until their HP runs out.
+- They lose 2 HP per lost HP contest while a necromancer lives, and 3 once all are dead.
+- The Morale contest still counts against your army, because a horde that never stops wears down the living.
+
+**Necromancer slain** (on the horde's card, GM only): use it when a necromancer dies outside an encounter card (a duel, a spell, your call).
+- The horde loses that necromancer's share of its current HP, and your army gains 1 Morale.
+- The last necromancer's death collapses the whole horde and wins the battle. The window asks before it does that.
+- *Necromancer exposed* on the encounter list does the same on a Success.
+
+**The Fallen Rise:** your army's dead join the horde. The horde's card shows you how many HP of your fallen are waiting and how many would rise now.
+- The share that rises follows the necromancers still alive: all of them raise everything, 2 of 3 raise two thirds, and so on.
+- When any rise, your army loses 1 Morale. If none rise, nothing is lost.
+- The rising happens on its own when *The Fallen Rise* or *Dark ritual* strikes. The **The fallen rise** button raises them whenever you call it.
+- *Consecrate the ground* stops the rising, for the rest of the battle on a Success or for 3 rounds on a Partial. Both windows show it.
+
+**Commander falls** (on either army's card, GM only): their commander is slain or captured outside an encounter card.
+- Slain: that army −2 Morale, the other +1.
+- Captured: that army −1 Morale.
+- Either way, their Charisma bonus is gone.
+
+**What players see:** "Necromancers slain: N", never how many there were. Chat cards tell them what happens at the end of each round: the dead rising, a Threat striking, an Opportunity passing, the party arriving. The enemy is still never shown in numbers.
+
+<!-- Screenshot: docs/images/undead.png, with red arrows on Necromancer slain, The fallen rise and Commander falls. -->
+
+### 8. Use it from a macro (optional)
 
 ```js
 game.modules.get("tides-of-battle").api.openGM("battle");   // or "armies"
@@ -145,7 +174,15 @@ game.modules.get("tides-of-battle").api.armies.list();
 game.modules.get("tides-of-battle").api.armies.get("Lord Aldric's Knights");
 ```
 
-## What's in this version (0.3.0)
+## What's in this version (0.4.0)
+
+- **Undead:** **Necromancer slain** and **The fallen rise** buttons on the horde's card, with a preview of how many of your fallen would rise.
+- **Commander falls** (slain or captured) for either army, outside encounter cards.
+- **Chat news** at the end of each round: the dead rising, Threats striking, Opportunities passing, the party arriving. Players read it with the enemy still in words only.
+- **Consecrated ground** shows in both windows.
+- **Rule fix:** a rising that raises nobody no longer costs your army 1 Morale.
+
+### 0.3.0
 
 - **Encounters:**
   - all 27 Threats, Opportunities and Twists, drawn after each Clash! (or added by hand);

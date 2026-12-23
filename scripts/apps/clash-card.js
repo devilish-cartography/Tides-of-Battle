@@ -54,14 +54,59 @@ export function encounterBlock(e) {
   return `<div class="tides-card-encounter tides-kind-${def.kind}"><h4>${esc(def.name)}</h4><p class="tides-card-meta">${bits.map(esc).join(" · ")}</p><p>${esc(def.text)}</p></div>`;
 }
 
+/**
+ * The engine's news (end of round, necromancers, commanders) as chat lines.
+ * Players read these, so the enemy's HP and Morale never appear as numbers; ours do.
+ */
+export function newsLines(b, items = []) {
+  const army = side => esc(b.sides[side]?.name);
+  const lines = [];
+  for (const n of items) {
+    switch (n.type) {
+      case "strike":
+        if (n.id !== "U1" && n.id !== "U5") lines.push(loc("Strikes", { name: esc(n.name) }));
+        break;
+      case "rise":
+        if (n.blocked === "none") lines.push(loc("RiseNone"));
+        else if (n.blocked === "consecrated") lines.push(loc("RiseConsecrated"));
+        else if (!n.amount) lines.push(loc("RiseNothing"));
+        else lines.push(loc(n.full ? "RiseFull" : "Rise", { army: army("us") }));
+        break;
+      case "ongoing":
+        if (!n.n) break;
+        if (n.side === "us") lines.push(loc(n.stat === "hp" ? "OngoingHP" : "OngoingMorale", { name: esc(n.name), army: army("us"), n: n.n }));
+        else lines.push(loc("OngoingThem", { name: esc(n.name), army: army(n.side) }));
+        break;
+      case "holy": lines.push(n.until ? loc("HolyUntil", { n: n.until }) : loc("Holy")); break;
+      case "expired": lines.push(loc("Expired", { name: esc(n.name) })); break;
+      case "arrive": lines.push(loc("Arrives", { party: esc(n.party), name: esc(n.name) })); break;
+      case "necro":
+        lines.push(loc(n.partial ? "NecroWounded" : n.collapse ? "NecroLast" : "NecroSlain", { army: army(n.side) }));
+        break;
+      case "commander":
+        lines.push(loc(n.status === "slain" ? "CommanderSlain" : "CommanderCaptured", { army: army(n.side), name: n.name ? ` ${esc(n.name)}` : "" }));
+        break;
+    }
+  }
+  return lines;
+}
+
+/** The news lines as a chat block, or "" when there is nothing to say. */
+export function newsBlock(b, items, title = "") {
+  const lines = newsLines(b, items);
+  if (!lines.length) return "";
+  return `<div class="tides-card-news">${title ? `<h4>${title}</h4>` : ""}<ul>${lines.map(l => `<li>${l}</li>`).join("")}</ul></div>`;
+}
+
 /** Post the Clash to chat. `result` is what the engine's clash() returned; `b` is the battle after the round; `drawn` the encounter drawn. */
-export async function postClash(b, result, rolls, drawn = null) {
+export async function postClash(b, result, rolls, drawn = null, news = []) {
   let body;
   if (result.skipped === "lull") body = `<p>${loc("Lull")}</p>`;
   else body = contestLine(b, "hp", result.hp) + contestLine(b, "morale", result.morale);
   const ended = b.ended ? `<p class="tides-card-ended">${esc(endText(b))}</p>` : "";
   const content = `<div class="tides-card">
     <header class="tides-card-head"><i class="fa-solid fa-chess-rook"></i> ${esc(b.name)} · ${loc("Round", { n: result.round ?? b.round })}</header>
+    ${newsBlock(b, news, loc("RoundEnds", { n: (result.round ?? b.round) - 1 }))}
     ${body}
     <footer class="tides-card-standing">
       <div><span>${esc(b.sides.us.name)}</span><b>${standing(b.sides.us, "us")}</b></div>
@@ -75,7 +120,7 @@ export async function postClash(b, result, rolls, drawn = null) {
 
 /** A short news card (reinforcements, the battle starting or ending). */
 export async function postNews(b, html) {
-  const content = `<div class="tides-card"><header class="tides-card-head"><i class="fa-solid fa-chess-rook"></i> ${esc(b.name)}</header><p>${html}</p></div>`;
+  const content = `<div class="tides-card"><header class="tides-card-head"><i class="fa-solid fa-chess-rook"></i> ${esc(b.name)}</header><div class="tides-card-text">${html}</div></div>`;
   return ChatMessage.create({ speaker: { alias: game.i18n.localize("TIDES.Name") }, content });
 }
 

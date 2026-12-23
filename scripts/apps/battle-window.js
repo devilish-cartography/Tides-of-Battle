@@ -6,7 +6,7 @@
 import * as E from "../engine/index.js";
 import { toArmy, savedArmies } from "./army-form.js";
 import { currentBattle, saveBattle } from "./battle-store.js";
-import { rollClash, postClash, postNews, endText, encounterBlock } from "./clash-card.js";
+import { rollClash, postClash, postNews, endText, encounterBlock, newsBlock } from "./clash-card.js";
 
 const ID = "tides-of-battle";
 export const SOCKET = `module.${ID}`;
@@ -57,6 +57,11 @@ export function battleContext({ gm }) {
       soldiers: E.headCount(a.troops),
       commander: a.commander ? `${a.commander.name || t("Battle.Commander")}${a.commander.status !== "active" ? ` (${t(`Battle.Status.${a.commander.status}`)})` : ""}` : "",
       necromancers: a.necromancers ? `${a.necromancers.alive} / ${a.necromancers.start}` : "",
+      // Players learn how many necromancers they've slain, never how many there were.
+      necroSlain: a.necromancers ? a.necromancers.start - a.necromancers.alive : 0,
+      canSlayNecro: gm && !b.ended && (a.necromancers?.alive ?? 0) > 0,
+      canCommander: gm && !b.ended && a.commander?.status === "active",
+      rising: gm && key === "them" && a.kind === "undead" ? risingContext(b) : null,
       hpBonus: gm ? signed(bonus.hp[key].counted) : "",
       moraleBonus: gm ? signed(bonus.morale[key].counted) : "",
       hpTip: gm ? bonus.hp[key].parts.map(p => `${p.label} ${signed(p.value)}`).join("\n") : "",
@@ -71,9 +76,20 @@ export function battleContext({ gm }) {
       morale: last.morale ? { us: last.morale.totals.us, them: last.morale.totals.them, loser: last.morale.loser ? b.sides[last.morale.loser].name : "" } : null
     };
   }
+  ctx.holyGround = b.noRiseForever ? t("Undead.Consecrated") : b.round <= (b.noRiseUntil ?? 0) ? t("Undead.ConsecratedUntil", { n: b.noRiseUntil }) : "";
+  ctx.holyGround = b.sides.them.kind === "undead" ? ctx.holyGround : "";
   Object.assign(ctx, encounterContext(b, gm));
   if (gm) ctx.ledger = b.ledger.slice(-40).reverse().map(l => ({ round: l.round, text: l.text }));
   return ctx;
+}
+
+/** GM: what a Fallen Rise would do right now. */
+function risingContext(b) {
+  const p = E.risingPreview(b);
+  const text = p.blocked === "none" ? t("Undead.PreviewNone")
+    : p.blocked === "consecrated" ? t("Undead.PreviewHoly")
+    : t("Undead.Preview", { amount: p.amount, lost: p.lost });
+  return { lost: p.lost, text, canRise: !b.ended && !p.blocked && p.amount > 0 };
 }
 
 /** The encounters on the board, the party's groups, and (for the GM) officers and the encounter picker. */
@@ -150,17 +166,23 @@ async function change(fn) {
   if (!b) return null;
   const before = foundry.utils.deepClone(b);
   let out;
+  b.news = []; // the engine adds what happened, for the chat card
   try {
     out = await fn(b);
   } catch (err) {
     ui.notifications.warn(err.message);
     return null;
   }
+  const news = b.news;
+  delete b.news;
   history.push(before);
   if (history.length > UNDO_LIMIT) history.shift();
   await saveBattle(b);
-  return { b, out };
+  return { b, out, news };
 }
+
+/** The battle's end, as a line for a news card ("" while it goes on). */
+const endLine = b => (b.ended ? `<p class="tides-card-ended">${esc(endText(b))}</p>` : "");
 
 /** The encounter a button belongs to. */
 const encounterOf = (b, target) => b.encounters.find(e => e.uid === target.closest("[data-uid]")?.dataset.uid);
@@ -208,7 +230,7 @@ export const BATTLE_ACTIONS = {
       if (preview.ended) {
         // The end of the last round finished the battle (a Threat struck): no Clash.
         const res = await change(b => E.advanceRound(b));
-        if (res) await postNews(res.b, esc(endText(res.b)));
+        if (res) await postNews(res.b, newsBlock(res.b, res.news) + esc(endText(res.b)));
         return;
       }
       const { natural, rolls } = preview.lull ? { natural: null, rolls: [] } : await rollClash(preview);
@@ -219,7 +241,7 @@ export const BATTLE_ACTIONS = {
         b.lastClash = r.skipped ? { round: b.round, lull: true } : { round: r.round, hp: { totals: r.hp.totals, loser: r.hp.loser }, morale: { totals: r.morale.totals, loser: r.morale.loser } };
         return out;
       });
-      if (res) await postClash(res.b, res.out.result, rolls, res.out.drawn);
+      if (res) await postClash(res.b, res.out.result, rolls, res.out.drawn, res.news);
     } finally {
       if (button) button.disabled = false;
     }
@@ -338,8 +360,9 @@ export const BATTLE_ACTIONS = {
       if (hp != null) e.reinforcementHP = Math.max(0, Math.floor(hp));
       return E.resolveEncounter(b, e.uid, outcome, opts);
     });
-    const how = opts.choice ? ` (${t(`Enc.Done.${opts.choice}`)})` : "";
-    if (res) await postNews(res.b, t("Card.Outcome", { name: esc(e0.name), outcome: t(`Enc.Outcome.${outcome}`) + how }));
+    // The news line ("the commander is slain") says what happened; the suffix is only a fallback.
+    const how = opts.choice && !res?.news?.some(n => n.type === "commander") ? ` (${t(`Enc.Done.${opts.choice}`)})` : "";
+    if (res) await postNews(res.b, t("Card.Outcome", { name: esc(e0.name), outcome: t(`Enc.Outcome.${outcome}`) + how }) + newsBlock(res.b, res.news) + endLine(res.b));
   },
 
   /** An officer leads a detachment: d20 + Officer bonus against DC 14. */
@@ -358,7 +381,7 @@ export const BATTLE_ACTIONS = {
     const text = r.success ? t("Card.DetachWin", { officer: esc(officer.name), name: esc(e0.name) })
       : r.wounded ? t("Card.DetachWounded", { officer: esc(officer.name), name: esc(e0.name) })
       : t("Card.DetachFail", { officer: esc(officer.name), name: esc(e0.name) });
-    await postNews(res.b, text);
+    await postNews(res.b, text + endLine(res.b));
   },
 
   async dismiss(event, target) {
@@ -368,6 +391,61 @@ export const BATTLE_ACTIONS = {
   /** Something wild: which side it attacks. */
   async flipTarget(event, target) {
     await change(b => { const e = encounterOf(b, target); e.target = e.target === "us" ? "them" : "us"; });
+  },
+
+  // ---- undead and leaders (Phase 4) ----
+
+  /** A necromancer is slain outside an encounter card (a duel, a spell, the GM's call). */
+  async slayNecro(event, target) {
+    const side = target.dataset.side;
+    const b0 = currentBattle();
+    const a = b0?.sides[side];
+    if (!a?.necromancers?.alive) return;
+    const last = a.necromancers.alive === 1;
+    const share = Math.round(a.hp / a.necromancers.alive);
+    const ok = await DialogV2.confirm({
+      window: { title: t("Undead.SlayNecro") },
+      content: `<p>${last ? t("Undead.SlayNecroLast", { army: esc(a.name) }) : t("Undead.SlayNecroConfirm", { army: esc(a.name), share, alive: a.necromancers.alive })}</p>`
+    });
+    if (!ok) return;
+    const res = await change(b => E.killNecromancer(b, side));
+    if (res) await postNews(res.b, newsBlock(res.b, res.news) + endLine(res.b));
+  },
+
+  /** The Fallen Rise, when the GM calls it (the encounter card does it on its own when it strikes). */
+  async fallenRise() {
+    const b0 = currentBattle();
+    if (!b0) return;
+    const p = E.risingPreview(b0);
+    if (p.blocked) return ui.notifications.warn(p.blocked === "consecrated" ? t("Undead.PreviewHoly") : t("Undead.PreviewNone"));
+    const ok = await DialogV2.confirm({
+      window: { title: t("Undead.Rise") },
+      content: `<p>${t("Undead.RiseConfirm", { amount: p.amount, lost: p.lost })}</p>`
+    });
+    if (!ok) return;
+    const res = await change(b => E.fallenRise(b));
+    if (res) await postNews(res.b, newsBlock(res.b, res.news) + endLine(res.b));
+  },
+
+  /** A side's commander falls outside an encounter card: slain or captured (the Decisive Blow). */
+  async commanderFalls(event, target) {
+    const side = target.dataset.side;
+    const b0 = currentBattle();
+    const a = b0?.sides[side];
+    if (a?.commander?.status !== "active") return;
+    const who = esc(a.commander.name || t("Battle.Commander"));
+    const choice = await DialogV2.wait({
+      window: { title: t("Undead.CommanderFalls") },
+      content: `<p>${t("Undead.CommanderAsk", { name: who, army: esc(a.name) })}</p>`,
+      buttons: [
+        { action: "slay", label: t("Enc.Slay"), default: true },
+        { action: "capture", label: t("Enc.Capture") },
+        { action: "cancel", label: t("Undead.Cancel") }
+      ]
+    }).catch(() => null);
+    if (choice !== "slay" && choice !== "capture") return;
+    const res = await change(b => (choice === "slay" ? E.slayCommander(b, side) : E.captureCommander(b, side)));
+    if (res) await postNews(res.b, newsBlock(res.b, res.news) + endLine(res.b));
   },
 
   async addGroup() {
