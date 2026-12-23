@@ -92,7 +92,14 @@ Open the rook's **Battle** tab.
 **Each round (GM):**
 - Press **Clash!** to play the round. It does four things:
   - rolls both contests with Foundry's dice (Dice So Nice shows them);
-  - posts the result to chat;
+  - posts the result to chat, as a card in two columns (your army on the left, the enemy on the right):
+    - the battle and round, and what happened as the last round ended (a rising, a Threat striking...);
+    - both armies as the round starts;
+    - the **HP Contest** and **Morale Contest**: each side's d20 + bonus = total, and who lost what;
+    - the **Clash Outcome**: both armies now;
+    - any encounter drawn, and the battle's end.
+
+    The enemy always shows in words (*Strong*, *Steady*), never numbers;
   - moves the bars;
   - first ends the previous round, if it was played (see "How a round runs" below).
 
@@ -208,7 +215,11 @@ game.modules.get("tides-of-battle").api.armies.list();
 game.modules.get("tides-of-battle").api.armies.get("Lord Aldric's Knights");
 ```
 
-## What's in this version (0.6.0)
+## What's in this version (0.6.1)
+
+- **A new Clash card in chat:** two columns, your army on the left and the enemy on the right. It shows the armies at the start of the round, each contest's d20 + bonus, who lost what, and the Clash Outcome. The end-of-round news stays at the top, under the red banner. The card carries its own look, so it shows correctly even in a browser that hasn't reloaded since the update.
+
+### 0.6.0
 
 - **Settings:** the encounter odds, the detachment DC, and whether the players' window opens on its own.
 - **Rejoin:** a split-off group can rejoin the party.

@@ -21,7 +21,21 @@ The game rules are in `DESIGN.md`, and all of them are decided. This file is abo
 ## 2. Build phases
 Each phase ends with something you can try in Foundry.
 
-**Status (23 Dec 2026, Phase 6 built, v0.6.0):**
+**Status (23 Dec 2026, v0.6.1):**
+- **The Clash card was redesigned** to the user's mockup. `postClash(b, result, rolls, drawn, news, start)` in clash-card.js, where `start` = the armies at the start of the round (the Clash handler's `preview.sides`). The rows are:
+  1. the red banner (rook icon, battle name and round), kept from the old card at the user's request;
+  2. the end-of-round news (the user asked to keep it);
+  3. both armies with "Vs.";
+  4. each contest: a heading, d20 + bonus = total for each side, and the loser's line;
+  5. Clash Outcome: HP, then Morale (the mockup's gap row was dropped at the user's request);
+  6. the encounter drawn and the end banner.
+
+  Green (ours) on the left, red (theirs) on the right. The enemy is always in words: the user confirmed the mockup's "#" for the enemy meant its status.
+
+  **The card's look is inline** (the `CC` style strings in clash-card.js), not in tides.css. The user's Foundry window had an old copy of tides.css cached, and the card came out flat, in one column and twice as tall. Inline styles arrive with each card, so a stale stylesheet or a theme can't break it. Each army's HP and Morale share one line to keep the card short.
+- **Phase 7 (FF import) is on hold:** the user hasn't designed it yet.
+
+**Earlier status (23 Dec 2026, Phase 6 built, v0.6.0):**
 - **Settings (world, in Game Settings):**
   - `weightThreat` / `weightOpportunity` / `weightTwist` (45/35/20), `detachmentDC` (14) and `openForPlayers` (on).
   - `battleSettings()` in battle-window.js copies the odds and DC onto the battle at Start and on every `change()`, so a settings change applies to the running battle.

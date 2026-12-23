@@ -296,3 +296,9 @@
 .tides-of-battle .tides-help li { margin: 2px 0; }
 .tides-of-battle .tides-tabs .tides-help-link { margin-left: auto; text-decoration: none; }
 .tides-of-battle .tides-chip-button { display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; min-height: 0; margin: 0 0 0 4px; padding: 0; line-height: 1; font-size: 0.85em; border-radius: 50%; cursor: pointer; }
+
+/* ---- The Clash card: its layout and colours are inline in the card (clash-card.js), so a stale stylesheet or a theme can't flatten it. ---- */
+.chat-message .tides-clash-card .tides-card-head { border-radius: 0; }
+.chat-message .tides-clash-card .tides-card-encounter { margin: 0; }
+/* Themes style chat headings large; keep the encounter's name at card size. */
+.chat-message .tides-card .tides-card-encounter h4 { margin: 0; font-size: 1.05em; font-family: inherit; line-height: 1.25; border: none; }
