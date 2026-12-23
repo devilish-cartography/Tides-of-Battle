@@ -288,3 +288,11 @@
 .tides-skirmish-dialog .tides-skirmish-row select { flex: 1; }
 .tides-skirmish-dialog .tides-skirmish-row input { width: 4em; flex: none; }
 .tides-skirmish-dialog .hint { font-size: 0.85em; opacity: 0.8; }
+
+/* ---- Phase 6: help and rejoin ---- */
+.tides-of-battle .tides-help { margin: 0 0 8px; padding: 4px 8px; border: 1px solid rgba(0, 0, 0, 0.2); border-radius: 4px; background: rgba(255, 255, 255, 0.15); }
+.tides-of-battle .tides-help summary { cursor: pointer; font-weight: bold; }
+.tides-of-battle .tides-help ul { margin: 4px 0 2px; padding-left: 1.2em; }
+.tides-of-battle .tides-help li { margin: 2px 0; }
+.tides-of-battle .tides-tabs .tides-help-link { margin-left: auto; text-decoration: none; }
+.tides-of-battle .tides-chip-button { display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; min-height: 0; margin: 0 0 0 4px; padding: 0; line-height: 1; font-size: 0.85em; border-radius: 50%; cursor: pointer; }

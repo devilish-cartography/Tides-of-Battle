@@ -22,6 +22,15 @@ const BAND_FILL = [100, 75, 50, 25];
 const bandPct = (word, table) => BAND_FILL[Math.max(0, table.findIndex(([, w]) => w === word))];
 const random = () => (CONFIG.Dice?.randomUniform ?? Math.random)();
 
+/** The GM's Game Settings that shape a battle: the encounter draw odds and the detachment DC. */
+export function battleSettings() {
+  const get = k => Number(game.settings.get(ID, k));
+  return {
+    weights: { T: get("weightThreat"), O: get("weightOpportunity"), W: get("weightTwist") },
+    detachmentDC: get("detachmentDC")
+  };
+}
+
 /** GM only: copies of the battle before each change, newest last (this browser, this session). */
 const history = [];
 
@@ -99,7 +108,7 @@ function encounterContext(b, gm) {
     const e = p.target ? b.encounters.find(x => x.uid === p.target) : null;
     let status = t("Enc.PartyFree");
     if (e) status = p.travel > 0 ? t("Enc.PartyOnWay", { name: e.name, n: p.travel }) : t("Enc.PartyThere", { name: e.name });
-    return { id: p.id, name: p.name, status, busy: !!e };
+    return { id: p.id, name: p.name, status, busy: !!e, canRejoin: gm && p.id !== "party" && !e };
   });
   const multi = parties.length > 1;
   const officers = b.sides.us.officers.filter(o => o.status === "ready").map(o => ({ id: o.id, name: o.name, bonus: o.bonus }));
@@ -171,6 +180,7 @@ export async function change(fn) {
   const before = foundry.utils.deepClone(b);
   let out;
   b.news = []; // the engine adds what happened, for the chat card
+  Object.assign(b, battleSettings()); // a settings change applies to the running battle
   try {
     out = await fn(b);
   } catch (err) {
@@ -215,6 +225,7 @@ export const BATTLE_ACTIONS = {
     if (!E.headCount(us.troops) || !E.headCount(them.troops)) return ui.notifications.warn(t("Battle.NoTroops"));
     const name = (el.querySelector("[name=battleName]")?.value || "").trim() || t("Battle.DefaultName");
     const b = E.createBattle({ name, us, them });
+    Object.assign(b, battleSettings());
     b.id = foundry.utils.randomID();
     b.autoDraw = true;
     history.length = 0;
@@ -357,7 +368,7 @@ export const BATTLE_ACTIONS = {
     const officer = b0?.sides.us.officers.find(o => o.id === officerId);
     if (!e0 || !officer) return ui.notifications.warn(t("Enc.PickOfficer"));
     const roll = await new Roll(`1d20 + ${officer.bonus}`).evaluate();
-    await roll.toMessage({ speaker: { alias: officer.name }, flavor: t("Enc.DetachFlavor", { officer: esc(officer.name), name: esc(e0.name), dc: E.DETACHMENT_DC }) });
+    await roll.toMessage({ speaker: { alias: officer.name }, flavor: t("Enc.DetachFlavor", { officer: esc(officer.name), name: esc(e0.name), dc: battleSettings().detachmentDC }) });
     const res = await change(b => E.sendDetachment(b, officerId, e0.uid, roll.total));
     if (!res) return;
     const r = res.out;
@@ -431,6 +442,10 @@ export const BATTLE_ACTIONS = {
     if (res) await postNews(res.b, newsBlock(res.b, res.news) + endLine(res.b));
   },
 
+  async rejoin(event, target) {
+    await change(b => E.removePartyGroup(b, target.dataset.party));
+  },
+
   async addGroup() {
     const res = await change(b => E.addPartyGroup(b, t("Enc.GroupName", { n: b.parties.length + 1 })));
     if (res) ui.notifications.info(t("Enc.GroupAdded"));
@@ -499,6 +514,7 @@ export class PlayerView extends HandlebarsApplicationMixin(ApplicationV2) {
     Object.assign(ctx, battleContext({ gm: false }));
     // The GM opening this sees exactly what players see, with a note saying so.
     ctx.previewNote = game.user.isGM;
+    ctx.playerHelp = ctx.battle; // the short "How this works" for players (the GM sees it in the preview too)
     return ctx;
   }
 

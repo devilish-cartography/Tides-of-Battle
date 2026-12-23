@@ -1,5 +1,16 @@
 <div class="tides-battle-body">
 {{#if previewNote}}<p class="tides-preview-note"><i class="fa-solid fa-eye"></i> {{localize "TIDES.Battle.PreviewNote"}}</p>{{/if}}
+{{#if playerHelp}}
+<details class="tides-help">
+  <summary><i class="fa-solid fa-circle-question"></i> {{localize "TIDES.Help.Title"}}</summary>
+  <ul>
+    <li>{{localize "TIDES.Help.Armies"}}</li>
+    <li>{{localize "TIDES.Help.Clash"}}</li>
+    <li>{{localize "TIDES.Help.Encounters"}}</li>
+    <li>{{localize "TIDES.Help.Words"}}</li>
+  </ul>
+</details>
+{{/if}}
 {{#if battle}}
   <header class="tides-battle-head">
     <h2>{{name}}</h2>
@@ -85,7 +96,7 @@
   <section class="tides-encounters">
     <h3 class="tides-section-title">{{localize "TIDES.Enc.Title"}}</h3>
     <div class="tides-party">
-      {{#each parties as |p|}}<span class="tides-party-chip {{#if p.busy}}busy{{/if}}"><i class="fa-solid fa-users"></i> <b>{{p.name}}</b>: {{p.status}}</span>{{/each}}
+      {{#each parties as |p|}}<span class="tides-party-chip {{#if p.busy}}busy{{/if}}"><i class="fa-solid fa-users"></i> <b>{{p.name}}</b>: {{p.status}}{{#if p.canRejoin}} <button type="button" class="tides-chip-button" data-action="rejoin" data-party="{{p.id}}" data-tooltip="{{localize "TIDES.Enc.RejoinHint"}}" aria-label="{{localize "TIDES.Enc.Rejoin"}}"><i class="fa-solid fa-code-merge"></i></button>{{/if}}</span>{{/each}}
       {{#if isGM}}<button type="button" class="tides-button tides-small" data-action="addGroup" data-tooltip="{{localize "TIDES.Enc.SplitHint"}}"><i class="fa-solid fa-code-branch"></i> {{localize "TIDES.Enc.Split"}}</button>{{/if}}
     </div>
 

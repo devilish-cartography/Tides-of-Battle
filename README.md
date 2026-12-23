@@ -25,14 +25,14 @@ The module needs the **dnd5e** system and Foundry **v14**.
 
 ### 1. The two buttons
 
-Click **Token Controls** in the left toolbar (the person icon at the top). Tides of Battle adds two buttons at the bottom of its tools:
+Click **Token Controls** in the left toolbar (the person icon at the top). Tides of Battle adds two buttons at the end of its tools. With many modules installed, the tools run onto a second column, and the shield can land at the top of it:
 
 | Button | Who | What it opens |
 |---|---|---|
 | **Rook** (chess castle) | GM only | **Tides of Battle (GM)**, with two tabs. **Battle** is where you start the battle, press **Clash!**, bring in reinforcements and adjust. **Armies** is where you describe and save armies. |
 | **Shield** | Everyone | **The players' view**, read-only. Players see their own army in numbers and the enemy only in words. When the GM opens it, it shows exactly what players see. |
 
-<!-- Screenshot: docs/images/toolbar-buttons.png, with red arrows on the rook and the shield. -->
+![The rook and shield buttons in the Token Controls](docs/images/toolbar.png)
 
 The GM window can also be opened from **Game Settings → Configure Settings → Tides of Battle**.
 
@@ -50,7 +50,7 @@ Open the rook's **Armies** tab. It has two columns, **Our army** (left) and **Th
 | **Defences** (our army only) | Tick **We are defending this place**, then the walls, gatehouse, keep or temple you have. |
 | **Traits** | Special armies: Terrifying, Disciplined, Fanatical, Skittish or Mindless. |
 
-<!-- Screenshot: docs/images/calculator.png, with red arrows on the two columns and the results. -->
+![The Armies tab: the example, saving an army, and what players will see](docs/images/armies.png)
 
 To see a worked example, click **Load the example battle** (a village against 300 raiders). **Clear both armies** starts again. The calculator remembers what you last entered.
 
@@ -87,7 +87,7 @@ Open the rook's **Battle** tab.
 2. Choose **Our army** and **The enemy**, either from what's on the Armies tab or from your saved armies. Defences always come from the Armies tab's *Our army* column, because they belong to the place being defended.
 3. Click **Start the battle**. The players' view opens on every player's screen.
 
-<!-- Screenshot: docs/images/battle-window.png, with red arrows on Clash!, Reinforce and the bars. -->
+![The Battle tab: Clash!, reinforcements, a commander falling, and an encounter's buttons](docs/images/battle.png)
 
 **Each round (GM):**
 - Press **Clash!** to play the round. It does four things:
@@ -113,7 +113,9 @@ After each **Clash!**, an encounter is drawn: a **Threat**, an **Opportunity** o
 - the kind of challenge (a fight, a skill challenge or a single check);
 - how long is left: when a Threat strikes, or by when the party must set out for an Opportunity.
 
-**Players** choose what the party goes after. In the shield window, they click **Go after this** on an encounter. The party sets out at once, and the chat says when they'll arrive. They can change their mind, but the time already spent is lost.
+**Players** choose what the party goes after. In the shield window, they click **Go after this** on an encounter. The party sets out at once, and the chat says when they'll arrive. They can change their mind, but the time already spent is lost. The window also has a short **How this works** for them.
+
+![The players' view: How this works, the enemy in words, and Go after this](docs/images/player.png)
 
 **The GM** (rook window, Battle tab):
 - **Go after this:** the same as the players' button, for when they tell you instead of clicking.
@@ -121,13 +123,13 @@ After each **Clash!**, an encounter is drawn: a **Threat**, an **Opportunity** o
 - **Success / Partial / Failure:** play the encounter out (a fight, a skill challenge or a check), then mark how it went. The effect is applied, and the outcome goes to chat.
   - **Enemy commander spotted:** a Success asks whether to slay or capture them.
   - **Reinforcements sighted:** asks how much HP arrives.
-- **Send detachment:** an officer (set under *Officers* on the Armies tab) leads soldiers against an encounter the party isn't handling. It rolls d20 + Officer bonus against DC 14:
+- **Send detachment:** an officer (set under *Officers* on the Armies tab) leads soldiers against an encounter the party isn't handling. It rolls d20 + Officer bonus against DC 14 (you can change it in the settings):
   - success counts as a Partial, with no losses;
   - failure costs 1 HP;
   - failing by 5 or more also wounds the officer.
 - **Attack the other side** (Something wild arrives): switch which army the monster attacks.
 - **✕** takes an encounter off the field with no effect.
-- **Split the party** adds a second group, so the party can take on two encounters at once.
+- **Split the party** adds a second group, so the party can take on two encounters at once. When a group has nothing to do, the small button on its name (**Rejoin**) brings it back.
 - **Draw an encounter after each Clash!** can be switched off. **Draw one now** and **Add** (a specific encounter) put more on the field whenever you like.
 
 **How a round runs:**
@@ -162,7 +164,7 @@ Set an enemy's **Type** to **Undead horde** on the Armies tab and enter how many
 
 **What players see:** "Necromancers slain: N", never how many there were. Chat cards tell them what happens at the end of each round: the dead rising, a Threat striking, an Opportunity passing, the party arriving. The enemy is still never shown in numbers.
 
-<!-- Screenshot: docs/images/undead.png, with red arrows on Necromancer slain, The fallen rise and Commander falls. -->
+![An undead horde's card: Necromancer slain, the rising preview, and The fallen rise](docs/images/undead.png)
 
 ### 8. Skirmishes in the combat tracker
 
@@ -179,9 +181,24 @@ A **Fight** encounter can be played as a normal Foundry combat. Once the party h
 
 The questions go to the GM who started the skirmish. If they've left, they go to another GM.
 
-<!-- Screenshot: docs/images/skirmish.png, with red arrows on Start skirmish, the window, and the Clash! question. -->
+![The Start a skirmish window](docs/images/skirmish.png)
 
-### 9. Use it from a macro (optional)
+### 9. Settings
+
+**Game Settings → Configure Settings → Tides of Battle** (GM only):
+
+| Setting | Default | What it does |
+|---|---|---|
+| Encounter odds: Threats / Opportunities / Twists | 45 / 35 / 20 | How often each kind is drawn after a Clash!. 0 = never draw that kind. Changes apply to the battle under way. |
+| Detachment DC | 14 | What an officer's detachment rolls against. |
+| Open the battle for players | On | Open the shield window on players' screens when a battle starts. |
+| Combat rounds per Clash | 2 | During a skirmish, ask to press Clash! after this many combat rounds. 0 = never ask. |
+
+The **How to** button at the top right of the GM window opens this guide.
+
+![The Tides of Battle settings](docs/images/settings.png)
+
+### 10. Use it from a macro (optional)
 
 ```js
 game.modules.get("tides-of-battle").api.openGM("battle");   // or "armies"
@@ -191,7 +208,15 @@ game.modules.get("tides-of-battle").api.armies.list();
 game.modules.get("tides-of-battle").api.armies.get("Lord Aldric's Knights");
 ```
 
-## What's in this version (0.5.0)
+## What's in this version (0.6.0)
+
+- **Settings:** the encounter odds, the detachment DC, and whether the players' window opens on its own.
+- **Rejoin:** a split-off group can rejoin the party.
+- **Help:** a **How to** button in the GM window, and a short **How this works** in the players' window.
+- **This guide has screenshots,** taken in Foundry v14 with Fantasy RPG UI.
+- **Tested with a real player:** choosing an encounter from the player's screen reaches the GM.
+
+### 0.5.0
 
 - **Skirmishes:** **Start skirmish** on a Fight encounter places creatures and makes a normal Foundry combat linked to it.
   - Every 2 combat rounds you're asked whether to press Clash!.
