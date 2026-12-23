@@ -113,6 +113,7 @@
             <button type="button" class="tides-button tides-small tides-bad" data-action="outcome" data-outcome="failure">{{localize "TIDES.Enc.Outcome.failure"}}</button>
           </span>
           {{/if}}
+          {{#if e.canSkirmish}}<button type="button" class="tides-button tides-small" data-action="skirmish" data-tooltip="{{localize "TIDES.Skirmish.Hint"}}"><i class="fa-solid fa-swords"></i> {{localize "TIDES.Skirmish.Start"}}</button>{{/if}}
           {{#if e.canDetach}}
           <span class="tides-detach">
             <select name="officer" aria-label="{{localize "TIDES.Enc.Officer"}}">{{#each ../officers as |o|}}<option value="{{o.id}}">{{o.name}} (+{{o.bonus}})</option>{{/each}}</select>

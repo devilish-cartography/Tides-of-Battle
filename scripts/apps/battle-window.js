@@ -7,6 +7,7 @@ import * as E from "../engine/index.js";
 import { toArmy, savedArmies } from "./army-form.js";
 import { currentBattle, saveBattle } from "./battle-store.js";
 import { rollClash, postClash, postNews, endText, encounterBlock, newsBlock } from "./clash-card.js";
+import { startSkirmish, skirmishLine } from "./skirmish.js";
 
 const ID = "tides-of-battle";
 export const SOCKET = `module.${ID}`;
@@ -106,12 +107,14 @@ function encounterContext(b, gm) {
     const def = E.ENCOUNTER_BY_ID[e.id];
     const party = b.parties.find(p => p.target === e.uid);
     const lines = [];
-    if (party) lines.push(party.travel > 0 ? t("Enc.PartyOnWay", { name: party.name, n: party.travel }) : t("Enc.PartyThere", { name: party.name }));
+    if (party) lines.push(party.travel > 0 ? t("Enc.PartyComing", { name: party.name, n: party.travel }) : t("Enc.PartyHere", { name: party.name }));
     if (e.status === "paused") lines.push(t("Enc.Paused", { n: e.pausedUntil }));
     if (def.timer && e.fireRound != null && e.status !== "paused") lines.push(t("Enc.Strikes", { n: e.fireRound }));
     if (e.id === "T4" && e.ticks) lines.push(t("Enc.Burns", { n: e.ticks }));
     if (def.kind === "O" && !party) lines.push(def.window == null ? t("Enc.UntilTaken") : t("Enc.WindowEnds", { n: e.drawnRound + def.window - 1 }));
     if (e.id === "W5") lines.push(t("Enc.FallsOn", { name: b.sides[e.target].name }));
+    const skirmishText = skirmishLine(e);
+    if (skirmishText) lines.push(skirmishText);
     const canChoose = !!def.challenge && e.status !== "paused" && !(e.id === "W5" && e.target !== "us");
     return {
       uid: e.uid, id: e.id, name: def.name, text: def.text, kind: def.kind,
@@ -126,7 +129,8 @@ function encounterContext(b, gm) {
       partyId: party?.id ?? "",
       canResolve: gm && def.challenge && e.status !== "paused" && !(party && party.travel > 0),
       canDetach: gm && def.detachable && e.status === "open" && officers.length > 0 && !(e.id === "W5" && e.target !== "us"),
-      isW5: e.id === "W5"
+      isW5: e.id === "W5",
+      canSkirmish: gm && def.challenge === "fight" && e.status !== "paused" && !!party && party.travel <= 0 && !skirmishText
     };
   });
   const out = { encounters, parties, multi, hasEncounters: encounters.length > 0 };
@@ -161,7 +165,7 @@ function source(value) {
 // ---------------------------------------------------------------- changing the battle (GM)
 
 /** Change the battle: remember the old state for Undo, apply, save. Rule errors become a warning and change nothing. */
-async function change(fn) {
+export async function change(fn) {
   const b = currentBattle();
   if (!b) return null;
   const before = foundry.utils.deepClone(b);
@@ -222,7 +226,7 @@ export const BATTLE_ACTIONS = {
   async clash() {
     const b0 = currentBattle();
     if (!b0 || b0.ended) return;
-    const button = this.element.querySelector("[data-action=clash]");
+    const button = this?.element?.querySelector?.("[data-action=clash]"); // also called from a skirmish prompt, with no window
     if (button) button.disabled = true;
     try {
       // Work out the round's start on a copy, so the dice show this round's real bonuses.
@@ -332,37 +336,16 @@ export const BATTLE_ACTIONS = {
 
   /** Success / Partial / Failure for an encounter the party (or anyone) played out. */
   async outcome(event, target) {
-    const outcome = target.dataset.outcome;
     const b0 = currentBattle();
     const e0 = b0 && encounterOf(b0, target);
-    if (!e0) return;
-    const opts = {};
-    // The commander: slain or captured?
-    if (e0.id === "O1" && outcome === "success") {
-      opts.choice = await DialogV2.wait({
-        window: { title: e0.name }, content: `<p>${t("Enc.SlayOrCapture")}</p>`,
-        buttons: [{ action: "slay", label: t("Enc.Slay"), default: true }, { action: "capture", label: t("Enc.Capture") }]
-      }).catch(() => null);
-      if (!opts.choice) return;
-    }
-    // Reinforcements: how much HP arrives?
-    let hp = null;
-    if (e0.id === "O6" && outcome !== "failure") {
-      hp = await DialogV2.prompt({
-        window: { title: e0.name },
-        content: `<p>${t("Enc.HowManyHP")}</p><input type="number" name="hp" min="0" step="1" value="${e0.reinforcementHP ?? 3}" autofocus>`,
-        ok: { callback: (ev, button) => button.form.elements.hp.valueAsNumber }
-      }).catch(() => null);
-      if (hp == null || Number.isNaN(hp)) return;
-    }
-    const res = await change(b => {
-      const e = b.encounters.find(x => x.uid === e0.uid);
-      if (hp != null) e.reinforcementHP = Math.max(0, Math.floor(hp));
-      return E.resolveEncounter(b, e.uid, outcome, opts);
-    });
-    // The news line ("the commander is slain") says what happened; the suffix is only a fallback.
-    const how = opts.choice && !res?.news?.some(n => n.type === "commander") ? ` (${t(`Enc.Done.${opts.choice}`)})` : "";
-    if (res) await postNews(res.b, t("Card.Outcome", { name: esc(e0.name), outcome: t(`Enc.Outcome.${outcome}`) + how }) + newsBlock(res.b, res.news) + endLine(res.b));
+    if (e0) await resolveOutcome(e0.uid, target.dataset.outcome);
+  },
+
+  /** A skirmish: put creatures and the party into a normal Foundry combat, linked to this encounter. */
+  async skirmish(event, target) {
+    const b0 = currentBattle();
+    const e0 = b0 && encounterOf(b0, target);
+    if (e0) await startSkirmish(e0.uid);
   },
 
   /** An officer leads a detachment: d20 + Officer bonus against DC 14. */
@@ -453,6 +436,43 @@ export const BATTLE_ACTIONS = {
     if (res) ui.notifications.info(t("Enc.GroupAdded"));
   }
 };
+
+/**
+ * Mark an encounter Success / Partial / Failure: asks the questions some encounters need, applies it, posts to chat.
+ * Used by the encounter card's buttons and when a skirmish's combat ends (skirmish.js).
+ */
+export async function resolveOutcome(uid, outcome) {
+  const b0 = currentBattle();
+  const e0 = b0?.encounters.find(x => x.uid === uid);
+  if (!e0) return;
+  const opts = {};
+  // The commander: slain or captured?
+  if (e0.id === "O1" && outcome === "success") {
+    opts.choice = await DialogV2.wait({
+      window: { title: e0.name }, content: `<p>${t("Enc.SlayOrCapture")}</p>`,
+      buttons: [{ action: "slay", label: t("Enc.Slay"), default: true }, { action: "capture", label: t("Enc.Capture") }]
+    }).catch(() => null);
+    if (!opts.choice) return;
+  }
+  // Reinforcements: how much HP arrives?
+  let hp = null;
+  if (e0.id === "O6" && outcome !== "failure") {
+    hp = await DialogV2.prompt({
+      window: { title: e0.name },
+      content: `<p>${t("Enc.HowManyHP")}</p><input type="number" name="hp" min="0" step="1" value="${e0.reinforcementHP ?? 3}" autofocus>`,
+      ok: { callback: (ev, button) => button.form.elements.hp.valueAsNumber }
+    }).catch(() => null);
+    if (hp == null || Number.isNaN(hp)) return;
+  }
+  const res = await change(b => {
+    const e = b.encounters.find(x => x.uid === e0.uid);
+    if (hp != null) e.reinforcementHP = Math.max(0, Math.floor(hp));
+    return E.resolveEncounter(b, e.uid, outcome, opts);
+  });
+  // The news line ("the commander is slain") says what happened; the suffix is only a fallback.
+  const how = opts.choice && !res?.news?.some(n => n.type === "commander") ? ` (${t(`Enc.Done.${opts.choice}`)})` : "";
+  if (res) await postNews(res.b, t("Card.Outcome", { name: esc(e0.name), outcome: t(`Enc.Outcome.${outcome}`) + how }) + newsBlock(res.b, res.news) + endLine(res.b));
+}
 
 // ---------------------------------------------------------------- the players' view
 

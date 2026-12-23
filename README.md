@@ -164,7 +164,24 @@ Set an enemy's **Type** to **Undead horde** on the Armies tab and enter how many
 
 <!-- Screenshot: docs/images/undead.png, with red arrows on Necromancer slain, The fallen rise and Commander falls. -->
 
-### 8. Use it from a macro (optional)
+### 8. Skirmishes in the combat tracker
+
+A **Fight** encounter can be played as a normal Foundry combat. Once the party has arrived, its card shows **Start skirmish**. It opens a small window where you choose who fights:
+- the tokens you've selected on the scene (select them before clicking);
+- **Add the player characters on this scene**;
+- **Place creatures:** up to 3 kinds of NPC from your Actors, with how many of each. They're placed in the middle of your view.
+
+**Start skirmish** makes the combat and links it to the encounter. Initiative isn't rolled and the combat isn't started: do that as usual. Your combat modules (Action Initiative, Monk's, Combat Booster) work the same as always. The card then shows "Skirmish under way: combat round N", to players too.
+
+**While it runs:** the rules say 2 combat rounds = 1 Clash round, so every 2 combat rounds you're asked **"Play the next Clash! now?"** Answer **Clash!** or **Not yet**. You can change the number, or turn the question off with 0, in **Game Settings → Tides of Battle → Combat rounds per Clash**.
+
+**When you end the combat:** you're asked how the encounter went: **Success**, **Partial**, **Failure**, or **Decide later**. Decide later leaves the encounter on the field, and you can mark it from the card whenever you like.
+
+The questions go to the GM who started the skirmish. If they've left, they go to another GM.
+
+<!-- Screenshot: docs/images/skirmish.png, with red arrows on Start skirmish, the window, and the Clash! question. -->
+
+### 9. Use it from a macro (optional)
 
 ```js
 game.modules.get("tides-of-battle").api.openGM("battle");   // or "armies"
@@ -174,7 +191,16 @@ game.modules.get("tides-of-battle").api.armies.list();
 game.modules.get("tides-of-battle").api.armies.get("Lord Aldric's Knights");
 ```
 
-## What's in this version (0.4.0)
+## What's in this version (0.5.0)
+
+- **Skirmishes:** **Start skirmish** on a Fight encounter places creatures and makes a normal Foundry combat linked to it.
+  - Every 2 combat rounds you're asked whether to press Clash!.
+  - When the combat ends, you're asked how the encounter went.
+- **New setting:** Combat rounds per Clash (2 by default; 0 = never ask).
+- **Fix:** encounter cards said "at The party" when the party had arrived. They now say "The party is here."
+- **Tested in a real Foundry v14** (dnd5e 6.1.2, with Fantasy RPG UI, Action Initiative, Monk's modules and Dice So Nice switched on).
+
+### 0.4.0
 
 - **Undead:** **Necromancer slain** and **The fallen rise** buttons on the horde's card, with a preview of how many of your fallen would rise.
 - **Commander falls** (slain or captured) for either army, outside encounter cards.

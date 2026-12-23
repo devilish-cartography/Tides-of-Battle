@@ -21,7 +21,28 @@ The game rules are in `DESIGN.md`, and all of them are decided. This file is abo
 ## 2. Build phases
 Each phase ends with something you can try in Foundry.
 
-**Status (22 Dec 2026, Phase 4 built, v0.4.0):**
+**Status (23 Dec 2026, Phase 5 built, v0.5.0):**
+- **`scripts/apps/skirmish.js`:**
+  - **Start skirmish** (a Fight encounter, party there, no skirmish yet) uses DialogV2.prompt to collect:
+    - selected tokens;
+    - PCs on the scene (type character, or player-owned);
+    - up to 3 NPC actors × count, placed with `actor.getTokenDocument` in rows of 5 at `canvas.stage.pivot`.
+  - `Combat.create` then makes the combat, with flag `tides-of-battle.skirmish = {battleId, uid, gm}`, and Combatants. `e.skirmish` holds the combat id.
+- **Hooks:**
+  - `updateCombat` asks "Clash! now?" every `skirmishRounds` (a world setting, default 2) at rounds 3, 5, …, once per round.
+  - `deleteCombat` asks Success / Partial / Failure / Decide later, after 1.2 s so it opens above Monk's XP and loot windows.
+  - Only the GM who started the skirmish answers, or the active GM if they've left.
+- **Never rolls initiative, starts or ends a combat.** It only reads combat state.
+- `resolveOutcome(uid, outcome)` in battle-window.js is shared by the card buttons and the end-of-combat question.
+- **Tested in the local Foundry** (see the local testing notes):
+  - the dialog, placing 2 goblins and the combat with 4 combatants;
+  - the Clash! question at combat round 3 and not before, with Clash! playing the round;
+  - End Combat → Partial → the HP question → +2 HP;
+  - Decide later.
+  - Monk's Combat Details asked "Not all Initiative have been rolled" when starting: its own check, which is fine.
+- **Not done:** an encounter's creatures remembered per encounter (the GM picks them each time); the players' side of the skirmish (no player user in the test world).
+
+**Earlier status (22 Dec 2026, Phase 4 built, v0.4.0):**
 - **Most undead rules were already in the engine** from Phase 1: mindless armies, necromancers splitting the horde, the middle-path HP loss, `fallenRise` and `killNecromancer`, and the Decisive Blow.
 - **Phase 4 added:**
   - **News for chat:** `news(b, item)` collects what happened while `b.news` is an array. `change()` in battle-window.js sets it, then takes it and deletes it before saving. `newsLines`/`newsBlock` in clash-card.js word it for players.
@@ -99,7 +120,7 @@ Each phase ends with something you can try in Foundry.
 - **In Foundry:** if your Foundry runs on this PC, I can open it in a browser and click through each phase myself before telling you it's done. I'd use a separate test world, never your campaign world.
 
 ## 4. Questions for the GM before Phase 0
-1. **Where does Foundry run? (answered 21 Dec 2026):** on **The Forge**. There's no local Foundry, so devilish-cartography can't click through it; the user tests each phase there.
+1. **Where does Foundry run? (answered 21 Dec 2026):** on **The Forge**. Since 23 Dec 2026 there's also a local Foundry v14 test server on this PC (see the local testing notes), and the user asked devilish-cartography to use it.
 2. **Version control (answered 21 Dec 2026):** git, with a GitHub repo under devilish-cartography and a release workflow, like the user's other modules (Thesian Coin Conversion, Action Initiative).
 3. **What players see (answered 21 Dec 2026):** players see the **enemy** army only as descriptions, never numbers. The GM always sees the numbers. Players see their own army's numbers. The thresholds are a first draft; confirm them with the user in Phase 2:
 

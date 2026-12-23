@@ -281,3 +281,10 @@
 .chat-message .tides-card-news h4 { margin: 0 0 2px; font-size: 0.9em; text-transform: uppercase; letter-spacing: 0.04em; border: none; }
 .chat-message .tides-card-news ul { margin: 0; padding-left: 1.1em; }
 .chat-message .tides-card-news li { margin: 1px 0; }
+
+/* ---- Phase 5: skirmish dialog ---- */
+.tides-skirmish-dialog h4 { margin: 8px 0 4px; }
+.tides-skirmish-dialog .tides-skirmish-row { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+.tides-skirmish-dialog .tides-skirmish-row select { flex: 1; }
+.tides-skirmish-dialog .tides-skirmish-row input { width: 4em; flex: none; }
+.tides-skirmish-dialog .hint { font-size: 0.85em; opacity: 0.8; }
