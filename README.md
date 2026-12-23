@@ -215,7 +215,11 @@ game.modules.get("tides-of-battle").api.armies.list();
 game.modules.get("tides-of-battle").api.armies.get("Lord Aldric's Knights");
 ```
 
-## What's in this version (0.6.1)
+## What's in this version (0.6.2)
+
+- **Fix:** the GM window's **Battle** and **Armies** tabs, and the **Go to the Armies tab** button, did nothing when clicked. They work again.
+
+### 0.6.1
 
 - **A new Clash card in chat:** two columns, your army on the left and the enemy on the right. It shows the armies at the start of the round, each contest's d20 + bonus, who lost what, and the Clash Outcome. The end-of-round news stays at the top, under the red banner. The card carries its own look, so it shows correctly even in a browser that hasn't reloaded since the update.
 

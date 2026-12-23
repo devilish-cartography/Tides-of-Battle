@@ -16,7 +16,8 @@ export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     position: { width: 1000, height: 780 },
     form: { handler: GMWindow.#onChange, submitOnChange: true, closeOnSubmit: false },
     actions: {
-      tab: GMWindow.#onTab,
+      // Not "tab": Foundry keeps that action name for its own tabs and never passes it on.
+      switchTab: GMWindow.#onTab,
       example: GMWindow.#onExample, clear: GMWindow.#onClear,
       saveArmy: GMWindow.#onSaveArmy, loadArmy: GMWindow.#onLoadArmy, deleteArmy: GMWindow.#onDeleteArmy,
       // The battle buttons, each followed by a redraw of the Battle tab.
