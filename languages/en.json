@@ -173,7 +173,26 @@
       "OverAsk": "How did <b>{name}</b> go?",
       "Later": "Decide later"
     },
+    "Help": {
+      "Title": "How this works",
+      "Armies": "Two armies fight. Each has HP (how much fight it has left) and Morale (how much nerve). An army that runs out of either loses.",
+      "Clash": "Each round, the GM presses Clash! and both armies roll for HP and Morale. The lower roll loses 1 point. Chat shows the dice.",
+      "Encounters": "After each Clash!, something happens on the field: a Threat, an Opportunity or a Twist. Click Go after this to send the party. Far ones take a round or two to reach. What you do there can turn the battle.",
+      "Words": "You see your own army in numbers. The enemy you see only by eye: Strong, Bloodied, Battered, Crumbling for its strength; Steady, Shaken, Wavering, Breaking for its nerve.",
+      "Guide": "How to",
+      "GuideHint": "Open the module's How To guide (on GitHub) in your browser."
+    },
     "Settings": {
+      "weightThreat": "Encounter odds: Threats",
+      "weightOpportunity": "Encounter odds: Opportunities",
+      "weightTwist": "Encounter odds: Twists",
+      "WeightHintThreat": "How often each kind of encounter is drawn after a Clash!, out of the three together. The rules use 45 / 35 / 20. 0 = never draw that kind. Changes apply to the battle under way too.",
+      "WeightHintOpportunity": "Out of the three together. The rules use 35.",
+      "WeightHintTwist": "Out of the three together. The rules use 20.",
+      "DetachmentDC": "Detachment DC",
+      "DetachmentDCHint": "What an officer's detachment rolls against: d20 + the officer's bonus (the rules use 14).",
+      "OpenForPlayers": "Open the battle for players",
+      "OpenForPlayersHint": "When a battle starts, open the shield window on every player's screen. Off: players open it from the shield button themselves.",
       "SkirmishRounds": "Combat rounds per Clash",
       "SkirmishRoundsHint": "During a skirmish started from an encounter card, the GM is asked to press Clash! after this many combat rounds (the rules say 2). 0 = never ask."
     },
@@ -224,6 +243,8 @@
       "PartyFree": "free to act",
       "PartyOnWay": "on the way to {name}, arrives in {n} round(s)",
       "PartyThere": "at {name}",
+      "Rejoin": "Rejoin",
+      "RejoinHint": "This group rejoins the party.",
       "PartyComing": "{name} is on the way: arrives in {n} round(s).",
       "PartyHere": "{name} is here.",
       "ArrivesIn": "arrives in {n} round(s)",

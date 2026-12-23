@@ -21,7 +21,24 @@ The game rules are in `DESIGN.md`, and all of them are decided. This file is abo
 ## 2. Build phases
 Each phase ends with something you can try in Foundry.
 
-**Status (23 Dec 2026, Phase 5 built, v0.5.0):**
+**Status (23 Dec 2026, Phase 6 built, v0.6.0):**
+- **Settings (world, in Game Settings):**
+  - `weightThreat` / `weightOpportunity` / `weightTwist` (45/35/20), `detachmentDC` (14) and `openForPlayers` (on).
+  - `battleSettings()` in battle-window.js copies the odds and DC onto the battle at Start and on every `change()`, so a settings change applies to the running battle.
+  - The engine reads `b.detachmentDC` through `detachmentDC(b)`.
+- **Rejoin:** `removePartyGroup(b, id)`: not "party", and not while busy. New group ids stay unique. A small button on the party chip.
+- **Help:**
+  - a **How to** link in the GM window's tab row (the GitHub README, #how-to);
+  - a "How this works" `<details>` at the top of the players' view.
+- **README screenshots** with red arrows, in `docs/images/` (not in the module zip). They were taken in the local Foundry by drawing an overlay of SVG arrows and labels on the page, then capturing a clipped screenshot (the local testing notes).
+- **Tested in the local Foundry** with a temporary player user, deleted afterwards:
+  - the players' window opened on its own;
+  - **Go after this** went over the socket to the active GM (the user's own Gamemaster browser) and the party set out;
+  - with the odds set to Threats only, 4 draws gave 4 Threats;
+  - the DC setting was applied, and Rejoin worked.
+- **Not done:** editable Roll Tables for encounters; per-encounter DCs; a module icon in the package list (Foundry's package `media`), since the toolbar icons are the rook and shield.
+
+**Earlier status (23 Dec 2026, Phase 5 built, v0.5.0):**
 - **`scripts/apps/skirmish.js`:**
   - **Start skirmish** (a Fight encounter, party there, no skirmish yet) uses DialogV2.prompt to collect:
     - selected tokens;

@@ -262,8 +262,23 @@ export function engage(b, partyId, uid, { shortcut = false } = {}) {
 }
 
 /** Split the party: add another group that can engage its own encounter. */
+/** A split-off group rejoins the party (not the party itself, and only while it isn't busy). */
+export function removePartyGroup(b, partyId) {
+  if (partyId === "party") throw new Error("The party itself can't rejoin anyone");
+  const i = b.parties.findIndex(p => p.id === partyId);
+  if (i < 0) throw new Error("Unknown group");
+  const p = b.parties[i];
+  if (p.target) throw new Error(`${p.name} is busy: finish or leave their encounter first`);
+  b.parties.splice(i, 1);
+  log(b, `${p.name} rejoins the party.`);
+  return p;
+}
+
 export function addPartyGroup(b, name) {
-  const id = `party${b.parties.length + 1}`;
+  // A fresh id even after a group has rejoined.
+  let n = b.parties.length + 1;
+  while (b.parties.some(p => p.id === `party${n}`)) n++;
+  const id = `party${n}`;
   b.parties.push({ id, name: name || `Group ${b.parties.length + 1}`, target: null, travel: 0 });
   return id;
 }
@@ -347,6 +362,9 @@ function reapplyEncounterMods(b, e) {
  * An officer leads a detachment against an encounter the party isn't handling. total = d20 + Officer bonus.
  * DC 14. Success: resolved as a Partial, no HP cost. Failure: -1 HP. Failure by 5+: the officer is wounded.
  */
+/** The DC a detachment rolls against: the battle's own (a GM setting) or the rules' 14. */
+export const detachmentDC = b => (Number.isFinite(b.detachmentDC) ? b.detachmentDC : DETACHMENT_DC);
+
 export function sendDetachment(b, officerId, uid, total) {
   const us = b.sides.us;
   const o = us.officers.find(x => x.id === officerId);
@@ -357,13 +375,14 @@ export function sendDetachment(b, officerId, uid, total) {
   if (e.status !== "open") throw new Error(`"${e.name}" is ${e.status}`);
   if (e.id === "W5" && e.target !== "us") throw new Error("That monster is the enemy's problem");
   o.status = "busy";
-  log(b, `${o.name} leads a detachment against "${e.name}": ${total} vs DC ${DETACHMENT_DC}.`);
-  if (total >= DETACHMENT_DC) {
+  const dc = detachmentDC(b);
+  log(b, `${o.name} leads a detachment against "${e.name}": ${total} vs DC ${dc}.`);
+  if (total >= dc) {
     resolveEncounter(b, uid, "partial", { byName: o.name });
     return { success: true };
   }
   changeHP(b, "us", -1, "a failed detachment");
-  if (total <= DETACHMENT_DC - 5) {
+  if (total <= dc - 5) {
     o.status = "wounded";
     log(b, `${o.name} is wounded and out of the battle.`);
     if (o.isCommander && us.commander) { us.commander.status = "wounded"; log(b, "Our commander is wounded: the Charisma bonus is lost."); }

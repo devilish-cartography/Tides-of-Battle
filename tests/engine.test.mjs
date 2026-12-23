@@ -466,3 +466,26 @@ test("A rising with nobody to raise costs no Morale", () => {
   assert.equal(E.fallenRise(b), 0);
   assert.equal(b.sides.us.morale, m);
 });
+
+test("Detachment DC: the battle's own DC replaces 14", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  b.detachmentDC = 10;
+  const e = E.addEncounter(b, "T1");
+  const hale = b.sides.us.officers[0];
+  assert.equal(E.sendDetachment(b, hale.id, e.uid, 11).success, true); // 11 fails against 14, holds against 10
+  assert.equal(E.detachmentDC(E.createBattle({ us: village(), them: raiders() })), 14);
+});
+
+test("Split groups rejoin when free; the party itself can't; new ids stay unique", () => {
+  const b = E.createBattle({ us: village(), them: raiders() });
+  const g2 = E.addPartyGroup(b, "Group 2");
+  const g3 = E.addPartyGroup(b, "Group 3");
+  const e = E.addEncounter(b, "O4");
+  E.engage(b, g3, e.uid);
+  assert.throws(() => E.removePartyGroup(b, g3), /busy/);
+  assert.throws(() => E.removePartyGroup(b, "party"));
+  E.removePartyGroup(b, g2);
+  assert.deepEqual(b.parties.map(p => p.id), ["party", g3]);
+  const g4 = E.addPartyGroup(b, "Group 4");
+  assert.notEqual(g4, g3);
+});

@@ -21,7 +21,7 @@ Hooks.once("init", () => {
     onChange: value => {
       GMWindow.refresh();
       foundry.applications.instances.get(PlayerView.DEFAULT_OPTIONS.id)?.render();
-      if (value?.id && value.id !== lastBattleId && !game.user.isGM) PlayerView.open();
+      if (value?.id && value.id !== lastBattleId && !game.user.isGM && game.settings.get(ID, "openForPlayers")) PlayerView.open();
       lastBattleId = value?.id ?? null;
     }
   });
@@ -34,6 +34,22 @@ Hooks.once("init", () => {
     });
   });
 
+  // Game Settings (world, GM only). They apply to the running battle too: the GM window reads them on every change.
+  const odds = (key, def) => game.settings.register(ID, key, {
+    name: `TIDES.Settings.${key}`, hint: `TIDES.Settings.WeightHint${key.replace("weight", "")}`,
+    scope: "world", config: true, type: Number, default: def, range: { min: 0, max: 100, step: 5 }
+  });
+  odds("weightThreat", 45);
+  odds("weightOpportunity", 35);
+  odds("weightTwist", 20);
+  game.settings.register(ID, "detachmentDC", {
+    name: "TIDES.Settings.DetachmentDC", hint: "TIDES.Settings.DetachmentDCHint",
+    scope: "world", config: true, type: Number, default: 14, range: { min: 5, max: 25, step: 1 }
+  });
+  game.settings.register(ID, "openForPlayers", {
+    name: "TIDES.Settings.OpenForPlayers", hint: "TIDES.Settings.OpenForPlayersHint",
+    scope: "world", config: true, type: Boolean, default: true
+  });
   // Skirmishes: how many combat rounds make one Clash round (DESIGN.md: 2). 0 = never ask.
   game.settings.register(ID, "skirmishRounds", {
     name: "TIDES.Settings.SkirmishRounds", hint: "TIDES.Settings.SkirmishRoundsHint",

@@ -2,4 +2,5 @@
   {{#each tabs as |t|}}
   <button type="button" class="tides-tab {{#if t.active}}active{{/if}}" data-action="tab" data-tab="{{t.id}}"><i class="{{t.icon}}"></i> {{t.label}}</button>
   {{/each}}
+  <a class="tides-tab tides-help-link" href="https://github.com/devilish-cartography/Tides-of-Battle#how-to" target="_blank" rel="noopener" data-tooltip="{{localize "TIDES.Help.GuideHint"}}"><i class="fa-solid fa-circle-question"></i> {{localize "TIDES.Help.Guide"}}</a>
 </nav>
