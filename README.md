@@ -36,42 +36,52 @@ Click **Token Controls** in the left toolbar (the person icon at the top). Tides
 
 The GM window can also be opened from **Game Settings → Configure Settings → Tides of Battle**.
 
-### 2. Describe both armies (Armies tab)
+### 2. Your armies (Armies tab)
 
-Open the rook's **Armies** tab. It has two columns, **Our army** (left) and **The enemy** (right). Fill in each one:
+Open the rook's **Armies** tab. It works like Foundry's journal list, in three parts:
+
+- **Left: the list** of every army saved in your world.
+  - **+ Add Army** at the top makes a new army and opens it for editing.
+  - The **search box** under it finds an army by name.
+  - Click an army's **name** to see it in the middle.
+  - Each row has the same four icons as items on a dnd5e character sheet:
+    - the **pen** edits it;
+    - the **bin** deletes it, after asking;
+    - the **expand arrows** show a short summary under the row (HP, Morale, the d20 bonuses and what players see);
+    - **⋮** opens a menu: View, Edit, **Use as our army**, **Use as the enemy**, Duplicate and Delete. Right-clicking a row opens the same menu.
+  - A green **Ours** or blue **Enemy** tag marks the armies picked for the next battle.
+- **Middle: the chosen army.** At first it is shown read-only, with only what has been filled in. Click **Edit** (or the pen) to change it, and **Done** when you've finished. Every change is saved as you go.
+- **Right: its numbers.** HP, Morale, soldiers and the d20 bonuses, updated as you edit.
+
+With no armies yet, **Add the example armies** adds a worked example: a village against 300 raiders.
+
+When editing, fill in:
 
 | Section | What to enter |
 |---|---|
 | **Name, Army type** | Choose *Undead horde* for undead. It then asks for the number of **Necromancers**, and Morale disappears, because undead fight until they are destroyed. |
 | **Troops** | How many of each kind fight. Untrained militia are farmers with spears. Trained militia are soldiers. Specialists (cavalry, mages, archers, siege engineers, healers) each add their own bonus. |
 | **Commander** | Their name and Charisma modifier. The Charisma modifier is added to every Morale roll while they stand. |
+| **Officers** | Named NPC officers who can lead detachments. They count when this army fights as our army. |
 | **Situation** | Why they fight, how well fed they are, and their condition. Each choice shows what it does to Morale. |
 | **Preparation** | What they did before the battle (built walls, drilled, scouted…), plus a rousing speech worth 0–2. Each adds to starting Morale. |
-| **Defences** (our army only) | Tick **We are defending this place**, then the walls, gatehouse, keep or temple you have. |
+| **Defences** | Tick **We are defending this place**, then the walls, gatehouse, keep or temple you have. They count when this army fights as our army. |
 | **Traits** | Special armies: Terrifying, Disciplined, Fanatical, Skittish or Mindless. |
 
-![The Armies tab: the example, saving an army, and what players will see](docs/images/armies.png)
+![The Armies tab: the army list with its icons, the chosen army, and its numbers](docs/images/armies.png)
 
-To see a worked example, click **Load the example battle** (a village against 300 raiders). **Clear both armies** starts again. The calculator remembers what you last entered.
+### 3. Read the numbers
 
-### 3. Read the results
-
-The right-hand side updates as you type. Each army gets a card showing:
+The right-hand card shows the chosen army's:
 
 - **HP, Morale and Soldiers.** HP is how much fighting the army can take. Morale is how long it will keep fighting: at 0 it breaks and flees. Soldiers is the head count.
 - **Where the Morale comes from.** Click it to see the breakdown.
-- **HP contest** and **Morale contest.** The bonus that army adds to its d20 in each contest, and what it's made of.
+- **HP contest** and **Morale contest.** The bonus that army adds to its d20 in each contest, and what it's made of. **Outnumbering** depends on the enemy, so it is added when the battle starts.
 - **Players see.** The words your players are shown instead of the numbers, for example *Strong · Steady* or *Battered · Wavering*.
 
-### 4. Save armies for later
+### 4. Armies stay in your world
 
-At the top of each column is a **Saved armies** row:
-
-- **Save** stores the army in that column under its **Name**. Saving again under the same name asks before replacing it.
-- **Load:** choose a saved army from the list, then click **Load** to put it into that column.
-- The **trash can** deletes the chosen saved army, after asking.
-
-Saved armies stay in your world, so they're there next session, and players never see them. Defences belong to the place rather than the army: loading into **Our army** keeps the defences you've already ticked.
+Every army in the list is saved in your world, so it's there next session, and players never see it. **Duplicate** (in the ⋮ menu) is handy for a variation, such as the same village with its walls finished.
 
 Saved armies are also what you'll bring in as **reinforcements** mid-battle once the battle window arrives. When allies join a side:
 - its HP is recounted as one bigger army, keeping the damage already taken;
@@ -84,7 +94,7 @@ Open the rook's **Battle** tab.
 
 **Starting a battle (GM):**
 1. Give the battle a name.
-2. Choose **Our army** and **The enemy**, either from what's on the Armies tab or from your saved armies. Defences always come from the Armies tab's *Our army* column, because they belong to the place being defended.
+2. Choose **Our army** and **The enemy** from your armies. The armies picked with **Use as our army** / **Use as the enemy** are chosen already, and the battle's name follows your choices until you type your own. Our army brings its own defences and officers.
 3. Click **Start the battle**. The players' view opens on every player's screen.
 
 ![The Battle tab: Clash!, reinforcements, a commander falling, and an encounter's buttons](docs/images/battle.png)
@@ -130,7 +140,7 @@ After each **Clash!**, an encounter is drawn: a **Threat**, an **Opportunity** o
 - **Success / Partial / Failure:** play the encounter out (a fight, a skill challenge or a check), then mark how it went. The effect is applied, and the outcome goes to chat.
   - **Enemy commander spotted:** a Success asks whether to slay or capture them.
   - **Reinforcements sighted:** asks how much HP arrives.
-- **Send detachment:** an officer (set under *Officers* on the Armies tab) leads soldiers against an encounter the party isn't handling. It rolls d20 + Officer bonus against DC 14 (you can change it in the settings):
+- **Send detachment:** an officer (set under *Officers* when editing the army) leads soldiers against an encounter the party isn't handling. It rolls d20 + Officer bonus against DC 14 (you can change it in the settings):
   - success counts as a Partial, with no losses;
   - failure costs 1 HP;
   - failing by 5 or more also wounds the officer.
@@ -215,7 +225,15 @@ game.modules.get("tides-of-battle").api.armies.list();
 game.modules.get("tides-of-battle").api.armies.get("Lord Aldric's Knights");
 ```
 
-## What's in this version (0.6.2)
+## What's in this version (0.7.0)
+
+- **A new Armies tab:** a list of every army in your world, like Foundry's journals, with **+ Add Army**, a search box, and edit / delete / show details / ⋮ icons on each row as on a dnd5e character sheet. Click an army to see it; click the pen to edit it. Its HP, Morale and d20 bonuses show beside it.
+- The ⋮ menu (or a right-click) can **Use as our army**, **Use as the enemy** or **Duplicate**.
+- Every army can now have officers and defences; they count when it fights as our army.
+- Whatever was in the old two columns is saved to the list the first time you open the world.
+- The Battle tab's battle name follows the armies you choose.
+
+### 0.6.2
 
 - **Fix:** the GM window's **Battle** and **Armies** tabs, and the **Go to the Armies tab** button, did nothing when clicked. They work again.
 

@@ -10,8 +10,10 @@ export const ID = "tides-of-battle";
 
 
 Hooks.once("init", () => {
-  // Remembers what the GM last typed into the Army Calculator (this browser only).
+  // Before 0.7.0 the Armies tab had two columns, kept in this browser only. Read once to move them into the saved armies.
   game.settings.register(ID, "calculator", { scope: "client", config: false, type: Object, default: {} });
+  // The armies picked for the next battle, as saved-army ids: { us, them }.
+  game.settings.register(ID, "picks", { scope: "world", config: false, type: Object, default: {} });
   // Armies the GM has saved, kept in the world so they stay with the campaign.
   game.settings.register(ID, "armies", { scope: "world", config: false, type: Object, default: {} });
   // The battle being fought. Every client redraws when it changes; players' windows open when a new battle starts.
@@ -27,6 +29,7 @@ Hooks.once("init", () => {
   });
   Hooks.once("ready", () => {
     lastBattleId = game.settings.get(ID, "battle")?.id ?? null;
+    if (game.user.isGM) moveOldColumns();
     // Players choose encounters on their own screens; only the GM can change the battle, so their choice is sent here.
     // One GM (the active one) applies it.
     game.socket.on(SOCKET, msg => {
@@ -103,3 +106,37 @@ Hooks.on("getSceneControlButtons", controls => {
     else tokens.tools[tool.name] = tool;
   }
 });
+
+/**
+ * 0.7.0: the Armies tab is a list of saved armies now. Whatever this browser still had in the old two columns
+ * becomes saved armies (unless one of that name is saved already) and is picked for the next battle.
+ */
+async function moveOldColumns() {
+  const calc = game.settings.get(ID, "calculator") ?? {};
+  if (!calc.us && !calc.them) return;
+  try {
+    const all = foundry.utils.deepClone(game.settings.get(ID, "armies") ?? {});
+    const picks = { ...(game.settings.get(ID, "picks") ?? {}) };
+    const byName = name => Object.values(all).find(a => a.name.toLowerCase() === name.toLowerCase());
+    let added = 0;
+    for (const key of ["us", "them"]) {
+      const side = calc[key];
+      const name = (side?.name ?? "").trim();
+      if (!side || !name) continue;
+      const troops = (Number(side.untrained) || 0) + (Number(side.trained) || 0) + Object.values(side.spec ?? {}).reduce((n, v) => n + (Number(v) || 0), 0);
+      let entry = byName(name);
+      if (!entry && troops > 0) {
+        const id = foundry.utils.randomID();
+        entry = all[id] = { id, name, side: foundry.utils.deepClone(side) };
+        added++;
+      }
+      if (entry && !picks[key]) picks[key] = entry.id;
+    }
+    if (added) await game.settings.set(ID, "armies", all);
+    await game.settings.set(ID, "picks", picks);
+    await game.settings.set(ID, "calculator", {});
+    if (added) ui.notifications.info(game.i18n.format("TIDES.Armies.Moved", { n: added }));
+  } catch (err) {
+    console.error(`${ID} | moving the old Armies columns`, err);
+  }
+}

@@ -21,6 +21,14 @@ The game rules are in `DESIGN.md`, and all of them are decided. This file is abo
 ## 2. Build phases
 Each phase ends with something you can try in Foundry.
 
+**Status (23 Dec 2026, v0.7.0): the Armies tab redesigned** at the user's request, like Foundry's journal list.
+- **Left:** every saved army (world setting `armies`), + Add Army, a search box, and per row the dnd5e item-row icons: pen (edit), bin (delete), expand/compress (a short summary under the row) and ⋮ (a Foundry ContextMenu: View, Edit, Use as our army, Use as the enemy, Duplicate, Delete; right-click opens it too). "Ours" / "Enemy" tags show the picks.
+- **Middle:** the chosen army, read-only (only what is filled in), or the edit form after the pen; changes save on every change. **Right:** its HP, Morale and d20 bonuses (`armyStats` in gm-window.js, worked out against an army of its own size, so outnumbering is left for the battle).
+- **The old two columns are gone.** The client setting `calculator` is read once (`moveOldColumns` in module.js) and its armies saved to the list. The new world setting `picks` = { us, them } holds the armies chosen for the next battle; Start saves it.
+- **Every army can have officers and defences**; they count when it fights as ours (toArmy still drops them for the enemy). The Battle tab no longer takes defences from a separate column.
+- The Battle tab's battle name follows the two armies chosen until the GM types one.
+- d20 bonuses of 0 read "+0".
+
 **Status (23 Dec 2026, v0.6.2):**
 - **Fix: the GM window's tabs didn't respond to clicks.** Foundry's ApplicationV2 treats `data-action="tab"` as its own built-in tab action (`_onClickTab`, which needs `data-group`) and never calls a module's handler of that name. The action is now `switchTab`. Earlier tests switched tabs by script, so they missed it. Test buttons with real mouse clicks. The other reserved names are `close` and `toggleControls`.
 

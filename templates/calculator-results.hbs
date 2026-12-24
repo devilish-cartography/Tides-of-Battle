@@ -1,7 +1,10 @@
 <section class="tides-results">
-  {{#each results as |r|}}
-  <article class="tides-card tides-card-{{r.key}}">
+  {{#with result as |r|}}
+  <article class="tides-card tides-card-us">
     <h3 class="tides-card-title">{{r.name}}</h3>
+    {{#if r.error}}
+    <p class="tides-note">{{localize "TIDES.Calculator.Error"}}</p>
+    {{else}}
     <div class="tides-stats">
       <div class="tides-stat"><span class="tides-stat-value">{{r.hp}}</span><span class="tides-stat-label">{{localize "TIDES.Calculator.HP"}}</span></div>
       <div class="tides-stat"><span class="tides-stat-value">{{r.morale}}</span><span class="tides-stat-label">{{localize "TIDES.Calculator.Morale"}}</span></div>
@@ -20,23 +23,21 @@
     <div class="tides-bonus">
       <span>{{localize "TIDES.Calculator.HPRoll"}}</span><b>d20 {{r.hpBonus}}</b>
     </div>
-    {{#if r.hpCapped}}<p class="tides-note">{{r.hpCapped}}</p>{{/if}}
     <ul class="tides-parts">{{#each r.hpParts as |p|}}<li><span>{{p.label}}</span><b>{{p.value}}</b></li>{{else}}<li class="tides-none">{{localize "TIDES.Calculator.NoBonus"}}</li>{{/each}}</ul>
 
     {{#unless r.mindless}}
     <div class="tides-bonus">
       <span>{{localize "TIDES.Calculator.MoraleRoll"}}</span><b>d20 {{r.moraleBonus}}</b>
     </div>
-    {{#if r.moraleCapped}}<p class="tides-note">{{r.moraleCapped}}</p>{{/if}}
     <ul class="tides-parts">{{#each r.moraleBonusParts as |p|}}<li><span>{{p.label}}</span><b>{{p.value}}</b></li>{{else}}<li class="tides-none">{{localize "TIDES.Calculator.NoBonus"}}</li>{{/each}}</ul>
     {{/unless}}
 
+    <p class="tides-note">{{localize "TIDES.Armies.OutnumberNote"}}</p>
     <div class="tides-seen">
       <span>{{localize "TIDES.Calculator.PlayersSee"}}</span>
       <b>{{r.seen.hp}}</b> · <b>{{r.seen.morale}}</b>
     </div>
+    {{/if}}
   </article>
-  {{else}}
-  <p class="tides-note">{{localize "TIDES.Calculator.Error"}}</p>
-  {{/each}}
+  {{/with}}
 </section>
