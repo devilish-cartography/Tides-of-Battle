@@ -1,7 +1,7 @@
 // Tides of Battle - Foundry entry point.
 // The rules live in ./engine (plain JavaScript, no Foundry code, tested with Node).
 import * as Engine from "./engine/index.js";
-import { savedArmies, toArmy } from "./apps/army-form.js";
+import { savedArmies, toArmy, exampleInput } from "./apps/army-form.js";
 import { GMWindow } from "./apps/gm-window.js";
 import { PlayerView, applyPlayerChoice, SOCKET } from "./apps/battle-window.js";
 import { registerSkirmishHooks } from "./apps/skirmish.js";
@@ -109,7 +109,8 @@ Hooks.on("getSceneControlButtons", controls => {
 
 /**
  * 0.7.0: the Armies tab is a list of saved armies now. Whatever this browser still had in the old two columns
- * becomes saved armies (unless one of that name is saved already) and is picked for the next battle.
+ * becomes saved armies (unless one of that name is saved already, or it is the untouched worked example)
+ * and is picked for the next battle.
  */
 async function moveOldColumns() {
   const calc = game.settings.get(ID, "calculator") ?? {};
@@ -119,10 +120,13 @@ async function moveOldColumns() {
     const picks = { ...(game.settings.get(ID, "picks") ?? {}) };
     const byName = name => Object.values(all).find(a => a.name.toLowerCase() === name.toLowerCase());
     let added = 0;
+    // The old tab started filled in with the worked example. Left as it was, it is not the GM's own army: skip it.
+    const example = exampleInput();
+    const isExample = (key, side) => ["name", "untrained", "trained", "commanderName"].every(k => String(side[k] ?? "") === String(example[key][k] ?? ""));
     for (const key of ["us", "them"]) {
       const side = calc[key];
       const name = (side?.name ?? "").trim();
-      if (!side || !name) continue;
+      if (!side || !name || isExample(key, side)) continue;
       const troops = (Number(side.untrained) || 0) + (Number(side.trained) || 0) + Object.values(side.spec ?? {}).reduce((n, v) => n + (Number(v) || 0), 0);
       let entry = byName(name);
       if (!entry && troops > 0) {

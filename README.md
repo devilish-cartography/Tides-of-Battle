@@ -225,7 +225,11 @@ game.modules.get("tides-of-battle").api.armies.list();
 game.modules.get("tides-of-battle").api.armies.get("Lord Aldric's Knights");
 ```
 
-## What's in this version (0.7.1)
+## What's in this version (0.7.2)
+
+- **The module comes with no armies.** Moving the old Armies tab columns into the list now skips the worked example the old tab started with, unless you had changed it.
+
+### 0.7.1
 
 - **Fix:** the Armies tab's army list keeps the same width whether or not an army is chosen.
 
@@ -234,7 +238,7 @@ game.modules.get("tides-of-battle").api.armies.get("Lord Aldric's Knights");
 - **A new Armies tab:** a list of every army in your world, like Foundry's journals, with **+ Add Army**, a search box, and edit / delete / show details / ⋮ icons on each row as on a dnd5e character sheet. Click an army to see it; click the pen to edit it. Its HP, Morale and d20 bonuses show beside it.
 - The ⋮ menu (or a right-click) can **Use as our army**, **Use as the enemy** or **Duplicate**.
 - Every army can now have officers and defences; they count when it fights as our army.
-- Whatever was in the old two columns is saved to the list the first time you open the world.
+- Whatever you had entered in the old two columns is saved to the list the first time you open the world.
 - The Battle tab's battle name follows the armies you choose.
 
 ### 0.6.2
