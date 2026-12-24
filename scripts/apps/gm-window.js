@@ -1,4 +1,7 @@
-// The GM's window (the rook button): a Battle tab to run the battle, and an Armies tab to describe and save armies.
+// The GM's window (the rook button): a Battle tab to run the battle, and an Armies tab to keep the world's armies.
+// The Armies tab works like Foundry's journal list: every saved army in a list on the left (+ Add Army at the top,
+// and edit / delete / details / ⋮ on each row), the chosen army in the middle (read, or edited after the pen),
+// and its HP, Morale and d20 bonuses on the right.
 import * as E from "../engine/index.js";
 import { SPECIALIST_IDS, SITUATION_GROUPS, OFFICER_ROWS, blankSide, exampleInput, toArmy, signed, savedArmies } from "./army-form.js";
 import { battleContext, BATTLE_ACTIONS } from "./battle-window.js";
@@ -6,6 +9,11 @@ import { currentBattle } from "./battle-store.js";
 
 const ID = "tides-of-battle";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+const t = (k, d) => (d ? game.i18n.format(`TIDES.${k}`, d) : game.i18n.localize(`TIDES.${k}`));
+const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
+
+/** The saved armies as stored: { id: { id, name, side } }, side in the form's shape. */
+const allArmies = () => foundry.utils.deepClone(game.settings.get(ID, "armies") ?? {});
 
 export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
@@ -13,13 +21,14 @@ export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     tag: "form",
     classes: ["tides-of-battle", "tides-gm"],
     window: { title: "TIDES.GM.Title", icon: "fa-solid fa-chess-rook", resizable: true },
-    position: { width: 1000, height: 780 },
+    position: { width: 1100, height: 780 },
     form: { handler: GMWindow.#onChange, submitOnChange: true, closeOnSubmit: false },
     actions: {
       // Not "tab": Foundry keeps that action name for its own tabs and never passes it on.
       switchTab: GMWindow.#onTab,
-      example: GMWindow.#onExample, clear: GMWindow.#onClear,
-      saveArmy: GMWindow.#onSaveArmy, loadArmy: GMWindow.#onLoadArmy, deleteArmy: GMWindow.#onDeleteArmy,
+      addArmy: GMWindow.#onAddArmy, addExample: GMWindow.#onAddExample,
+      selectArmy: GMWindow.#onSelectArmy, editArmy: GMWindow.#onEditArmy, doneEditing: GMWindow.#onDoneEditing,
+      deleteArmy: GMWindow.#onDeleteArmy, expandArmy: GMWindow.#onExpandArmy, armyMenu: GMWindow.#onArmyMenu,
       // The battle buttons, each followed by a redraw of the Battle tab.
       ...Object.fromEntries(Object.entries(BATTLE_ACTIONS).map(([name, fn]) => [name, async function (...args) {
         await fn.apply(this, args);
@@ -31,7 +40,7 @@ export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   static PARTS = {
     tabs: { template: `modules/${ID}/templates/gm-tabs.hbs` },
     battle: { template: `modules/${ID}/templates/battle.hbs`, scrollable: [""] },
-    armies: { template: `modules/${ID}/templates/calculator-armies.hbs`, scrollable: [""] },
+    armies: { template: `modules/${ID}/templates/calculator-armies.hbs`, scrollable: [".tides-army-rows", ".tides-army-main"] },
     results: { template: `modules/${ID}/templates/calculator-results.hbs`, scrollable: [""] }
   };
 
@@ -54,23 +63,28 @@ export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Which tab is showing. */
   tab = "battle";
+  /** The army shown in the middle, whether it is being edited, and which rows show their short details. */
+  selected = null;
+  editing = false;
+  expanded = new Set();
+  filterText = "";
+  /** The ⋮ / right-click menu on the army rows. */
+  #menu = null;
 
-  constructor(options) {
-    super(options);
-    const saved = game.settings.get(ID, "calculator");
-    this.input = saved?.us ? foundry.utils.mergeObject({ us: blankSide(true), them: blankSide(false) }, saved) : exampleInput();
-  }
-
-  /** Each part gets its own data (the Battle tab and the Armies tab both use "sides", meaning different things). */
+  /** Each part gets its own data. */
   async _preparePartContext(partId, context, options) {
     const ctx = { ...(await super._preparePartContext(partId, context, options)) };
     switch (partId) {
       case "tabs":
-        ctx.tabs = ["battle", "armies"].map(id => ({ id, label: game.i18n.localize(`TIDES.GM.Tab.${id}`), icon: id === "battle" ? "fa-solid fa-khanda" : "fa-solid fa-chess-rook", active: id === this.tab }));
+        ctx.tabs = ["battle", "armies"].map(id => ({ id, label: t(`GM.Tab.${id}`), icon: id === "battle" ? "fa-solid fa-khanda" : "fa-solid fa-chess-rook", active: id === this.tab }));
         break;
       case "battle": Object.assign(ctx, battleContext({ gm: true })); break;
-      case "armies": ctx.sides = ["us", "them"].map(key => this.#sideForm(key)); break;
-      case "results": ctx.results = this.#results(); break;
+      case "armies": Object.assign(ctx, this.#armiesContext()); break;
+      case "results": {
+        const army = this.#selectedArmy();
+        ctx.result = army ? armyStats(army.side) : null;
+        break;
+      }
     }
     return ctx;
   }
@@ -83,149 +97,344 @@ export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.querySelectorAll(".tides-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   }
 
+  async _onFirstRender(context, options) {
+    await super._onFirstRender?.(context, options);
+    // Right-click on a row, or its ⋮ button, opens the same menu.
+    this.#menu = new foundry.applications.ux.ContextMenu(this.element, ".tides-army-row", this.#menuItems(), { jQuery: false, fixed: true });
+  }
+
   _onRender(context, options) {
     super._onRender?.(context, options);
     this.showTab(this.tab);
+    this.element.dataset.armyMode = this.#selectedArmy() ? (this.editing ? "edit" : "view") : "none";
+    // The search box filters the rows as you type, without a redraw.
+    const filter = this.element.querySelector(".tides-army-filter");
+    if (filter && !filter.dataset.wired) {
+      filter.dataset.wired = "1";
+      filter.value = this.filterText;
+      filter.addEventListener("input", () => { this.filterText = filter.value; this.#applyFilter(); });
+    }
+    this.#applyFilter();
+    // The Battle tab's setup: the battle's name follows the two armies chosen, until the GM types a name of their own.
+    const nameBox = this.element.querySelector("[name=battleName]");
+    if (nameBox && !nameBox.dataset.wired) {
+      nameBox.dataset.wired = "1";
+      const label = name => this.element.querySelector(`[name=${name}] option:checked`)?.textContent ?? "";
+      const auto = () => `${label("usSource")} vs ${label("themSource")}`;
+      let last = nameBox.value;
+      for (const name of ["usSource", "themSource"]) {
+        this.element.querySelector(`[name=${name}]`)?.addEventListener("change", () => {
+          if (nameBox.value === last || !nameBox.value.trim()) nameBox.value = last = auto();
+        });
+      }
+    }
+  }
+
+  #applyFilter() {
+    const q = this.filterText.trim().toLowerCase();
+    this.element.querySelectorAll(".tides-army-row").forEach(row => {
+      row.hidden = !!q && !(row.dataset.name ?? "").toLowerCase().includes(q);
+    });
   }
 
   static #onTab(event, target) {
     this.showTab(target.dataset.tab);
   }
 
-  #sideForm(key) {
-    const isUs = key === "us";
-    const s = this.input[key];
-    const check = (table, picked, extra = () => true) =>
-      Object.entries(table).filter(([id]) => extra(id)).map(([id, d]) => ({ id, label: d.label, checked: !!picked?.[id] }));
+  /** The chosen army ({ id, name, side }), or null. */
+  #selectedArmy() {
+    const a = this.selected ? game.settings.get(ID, "armies")?.[this.selected] : null;
+    if (!a) { this.selected = null; this.editing = false; }
+    return a ?? null;
+  }
+
+  #armiesContext() {
+    const picks = game.settings.get(ID, "picks") ?? {};
+    const list = savedArmies().map(a => {
+      const s = armyStats(a.side);
+      return {
+        id: a.id, name: a.name,
+        undead: a.side.kind === "undead",
+        sub: rowSub(a.side, s),
+        selected: a.id === this.selected,
+        expanded: this.expanded.has(a.id),
+        isUs: picks.us === a.id, isThem: picks.them === a.id,
+        stats: s
+      };
+    });
+    const army = this.#selectedArmy();
     return {
-      key, isUs, s,
-      officers: isUs ? Array.from({ length: OFFICER_ROWS }, (_, i) => ({ i, name: s.officers?.[i]?.name ?? "", bonus: s.officers?.[i]?.bonus ?? 1 })) : [],
-      saved: savedArmies().map(a => ({ id: a.id, name: a.name })),
-      heading: game.i18n.localize(isUs ? "TIDES.Calculator.Us" : "TIDES.Calculator.Them"),
-      undead: s.kind === "undead",
-      specialists: SPECIALIST_IDS.map(id => ({ id, label: E.SPECIALISTS[id].label, value: s.spec?.[id] ?? 0 })),
-      situation: SITUATION_GROUPS.map(group => ({
-        group, label: game.i18n.localize(`TIDES.Calculator.Group.${group}`), value: s.situation?.[group] ?? "",
-        options: Object.entries(E.SITUATION).filter(([, d]) => d.group === group)
-          .map(([id, d]) => ({ id, label: `${d.label} (${signed(d.morale)})`, selected: s.situation?.[group] === id }))
-      })),
-      prep: check(E.PREPARATION, s.prep).map(p => ({ ...p, label: `${p.label} (+${E.PREPARATION[p.id].morale})` })),
-      defences: isUs ? check(E.DEFENCES, s.def) : [],
-      traits: check(E.TRAITS, s.trait)
+      list, empty: list.length === 0,
+      army: army ? { id: army.id, name: army.name } : null,
+      editing: this.editing && !!army,
+      form: army && this.editing ? sideForm(army.side) : null,
+      sheet: army && !this.editing ? armySheet(army.side) : null
     };
   }
 
-  #results() {
-    try {
-      const b = E.createBattle({ us: toArmy(this.input.us, true), them: toArmy(this.input.them, false) });
-      const bonus = E.clashBonuses(b);
-      return ["us", "them"].map(key => {
-        const a = b.sides[key];
-        const hpB = bonus.hp[key], mB = bonus.morale[key];
-        const capped = (x) => (x.counted !== x.total ? game.i18n.format("TIDES.Calculator.Capped", { n: signed(x.counted) }) : "");
-        return {
-          key, name: a.name,
-          headCount: E.headCount(a.troops), hp: a.hp,
-          morale: a.morale ?? "—", mindless: a.morale == null,
-          moraleParts: a.moraleParts.map(p => ({ label: p.label, value: signed(p.value) })),
-          hpBonus: signed(hpB.total), hpCapped: capped(hpB), hpParts: hpB.parts.map(p => ({ label: p.label, value: signed(p.value) })),
-          moraleBonus: signed(mB.total), moraleCapped: capped(mB), moraleBonusParts: mB.parts.map(p => ({ label: p.label, value: signed(p.value) })),
-          necromancers: a.necromancers?.start ?? 0,
-          seen: E.describe(a)
-        };
-      });
-    } catch (err) {
-      console.error(`${ID} |`, err);
-      return [];
-    }
+  // ---------------------------------------------------------------- the ⋮ menu
+
+  #menuItems() {
+    const id = row => row?.closest?.("[data-army-id]")?.dataset.armyId;
+    return [
+      { label: "TIDES.Armies.View", icon: '<i class="fa-solid fa-eye"></i>', onClick: (e, row) => this.#select(id(row), false) },
+      { label: "TIDES.Armies.Edit", icon: '<i class="fa-solid fa-pen-to-square"></i>', onClick: (e, row) => this.#select(id(row), true) },
+      { label: "TIDES.Armies.UseUs", icon: '<i class="fa-solid fa-flag"></i>', onClick: (e, row) => this.#pick("us", id(row)) },
+      { label: "TIDES.Armies.UseThem", icon: '<i class="fa-solid fa-skull-crossbones"></i>', onClick: (e, row) => this.#pick("them", id(row)) },
+      { label: "TIDES.Armies.Duplicate", icon: '<i class="fa-solid fa-copy"></i>', onClick: (e, row) => this.#duplicate(id(row)) },
+      { label: "TIDES.Armies.Delete", icon: '<i class="fa-solid fa-trash"></i>', onClick: (e, row) => this.#delete(id(row)) }
+    ];
   }
 
-  /** Every change: store it, then redraw. A change of army type redraws the whole form (undead fields). */
-  static async #onChange(event, form, formData) {
-    // Only changes on the Armies tab are stored. (The Battle tab's own boxes are read when its buttons are pressed.)
-    if (!event?.target?.closest?.(".tides-armies")) return;
-    const data = foundry.utils.expandObject(formData.object);
-    const kindChanged = ["us", "them"].some(k => data[k]?.kind !== this.input[k].kind);
-    for (const k of ["us", "them"]) {
-      // Number boxes left empty come through as null: treat them as 0.
-      const d = data[k];
-      for (const f of ["untrained", "trained", "necromancers", "cha", "speech"]) d[f] = Number(d[f]) || 0;
-      for (const sp of SPECIALIST_IDS) d.spec[sp] = Number(d.spec?.[sp]) || 0;
-      // Officer rows come through as { 0: {...}, 1: {...} }: make them a list again.
-      if (d.officers) d.officers = Object.values(d.officers).map(o => ({ name: o?.name ?? "", bonus: Math.max(1, Math.min(5, Number(o?.bonus) || 1)) }));
-      this.input[k] = foundry.utils.mergeObject(blankSide(k === "us"), d);
-    }
-    await game.settings.set(ID, "calculator", this.input);
-    // With no battle running, the Battle tab's setup lists these armies, so it is redrawn too.
-    const parts = kindChanged ? ["armies", "results"] : ["results"];
-    if (!currentBattle()) parts.push("battle");
-    this.render({ parts });
+  static #onArmyMenu(event, target) {
+    event.stopPropagation();
+    const row = target.closest(".tides-army-row");
+    if (!row || !this.#menu) return;
+    // Open the menu just under the ⋮ button, as dnd5e's sheets do.
+    const r = target.getBoundingClientRect();
+    row.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left, clientY: r.bottom }));
   }
 
-  /** The saved-army list beside the clicked button. */
-  static #picked(target) {
-    return target.closest("fieldset")?.querySelector("select.tides-saved")?.value || "";
+  // ---------------------------------------------------------------- choosing and editing
+
+  #select(id, edit) {
+    if (!id) return;
+    this.selected = id;
+    this.editing = !!edit;
+    this.render({ parts: ["armies", "results"] });
   }
 
-  /** Save this side under its Name; saving again under the same name replaces it (after asking). */
-  static async #onSaveArmy(event, target) {
-    const key = target.dataset.side;
-    const side = this.input[key];
-    const name = (side.name || "").trim();
-    if (!name) return ui.notifications.warn(game.i18n.localize("TIDES.Saved.NeedName"));
-    const all = foundry.utils.deepClone(game.settings.get(ID, "armies") ?? {});
-    const existing = Object.values(all).find(a => a.name.toLowerCase() === name.toLowerCase());
-    if (existing) {
-      const ok = await foundry.applications.api.DialogV2.confirm({
-        window: { title: game.i18n.localize("TIDES.Saved.Title") },
-        content: `<p>${game.i18n.format("TIDES.Saved.Replace", { name: foundry.utils.escapeHTML(existing.name) })}</p>`
-      });
-      if (!ok) return;
-    }
-    const id = existing?.id ?? foundry.utils.randomID();
-    all[id] = { id, name, side: foundry.utils.deepClone(side) };
-    await game.settings.set(ID, "armies", all);
-    ui.notifications.info(game.i18n.format("TIDES.Saved.Done", { name }));
+  static #onSelectArmy(event, target) {
+    const id = target.closest("[data-army-id]")?.dataset.armyId;
+    // Clicking the army already shown keeps its mode (so a stray click doesn't end editing).
+    if (id === this.selected) return;
+    this.#select(id, false);
+  }
+
+  static #onEditArmy(event, target) {
+    event.stopPropagation();
+    this.#select(target.closest("[data-army-id]")?.dataset.armyId ?? this.selected, true);
+  }
+
+  static #onDoneEditing() {
+    this.editing = false;
+    this.render({ parts: ["armies", "results"] });
+  }
+
+  static #onExpandArmy(event, target) {
+    event.stopPropagation();
+    const id = target.closest("[data-army-id]")?.dataset.armyId;
+    if (!id) return;
+    if (this.expanded.has(id)) this.expanded.delete(id); else this.expanded.add(id);
     this.render({ parts: ["armies"] });
   }
 
-  /** Put a saved army into this side. Our army keeps its current defences. */
-  static async #onLoadArmy(event, target) {
-    const key = target.dataset.side;
-    const saved = (game.settings.get(ID, "armies") ?? {})[GMWindow.#picked(target)];
-    if (!saved) return ui.notifications.warn(game.i18n.localize("TIDES.Saved.PickOne"));
-    const side = foundry.utils.mergeObject(blankSide(key === "us"), foundry.utils.deepClone(saved.side));
-    // Defences belong to the place, not the army: our side keeps its own; the enemy never has any.
-    if (key === "us") { side.isDefender = this.input.us.isDefender; side.def = foundry.utils.deepClone(this.input.us.def ?? {}); }
-    else { side.isDefender = false; side.def = {}; }
-    this.input[key] = side;
-    await game.settings.set(ID, "calculator", this.input);
-    this.render();
+  static async #onDeleteArmy(event, target) {
+    event.stopPropagation();
+    await this.#delete(target.closest("[data-army-id]")?.dataset.armyId ?? this.selected);
   }
 
-  static async #onDeleteArmy(event, target) {
-    const id = GMWindow.#picked(target);
-    const all = foundry.utils.deepClone(game.settings.get(ID, "armies") ?? {});
-    if (!all[id]) return ui.notifications.warn(game.i18n.localize("TIDES.Saved.PickOne"));
+  /** "+ Add Army": a blank army, opened for editing. */
+  static async #onAddArmy() {
+    const all = allArmies();
+    const id = foundry.utils.randomID();
+    const side = blankSide(true);
+    side.name = uniqueName(all, t("Armies.NewArmy"));
+    side.isDefender = false;
+    all[id] = { id, name: side.name, side };
+    await game.settings.set(ID, "armies", all);
+    this.#select(id, true);
+    if (!currentBattle()) this.render({ parts: ["battle"] });
+  }
+
+  /** The worked example from DESIGN.md: Millbrook village and the Raiders, picked for the next battle. */
+  static async #onAddExample() {
+    const all = allArmies();
+    const ex = exampleInput();
+    const ids = {};
+    for (const key of ["us", "them"]) {
+      const id = foundry.utils.randomID();
+      const side = foundry.utils.deepClone(ex[key]);
+      side.name = uniqueName(all, side.name);
+      all[id] = { id, name: side.name, side };
+      ids[key] = id;
+    }
+    await game.settings.set(ID, "armies", all);
+    await game.settings.set(ID, "picks", ids);
+    this.#select(ids.us, false);
+    if (!currentBattle()) this.render({ parts: ["battle"] });
+  }
+
+  async #duplicate(id) {
+    const all = allArmies();
+    if (!all[id]) return;
+    const copy = foundry.utils.randomID();
+    const side = foundry.utils.deepClone(all[id].side);
+    side.name = uniqueName(all, t("Armies.CopyOf", { name: all[id].name }));
+    all[copy] = { id: copy, name: side.name, side };
+    await game.settings.set(ID, "armies", all);
+    this.#select(copy, false);
+    if (!currentBattle()) this.render({ parts: ["battle"] });
+  }
+
+  async #delete(id) {
+    const all = allArmies();
+    if (!all[id]) return;
     const ok = await foundry.applications.api.DialogV2.confirm({
-      window: { title: game.i18n.localize("TIDES.Saved.Title") },
-      content: `<p>${game.i18n.format("TIDES.Saved.ConfirmDelete", { name: foundry.utils.escapeHTML(all[id].name) })}</p>`
+      window: { title: t("Saved.Title") },
+      content: `<p>${t("Saved.ConfirmDelete", { name: esc(all[id].name) })}</p>`
     });
     if (!ok) return;
     delete all[id];
     await game.settings.set(ID, "armies", all);
-    this.render({ parts: ["armies"] });
+    const picks = { ...(game.settings.get(ID, "picks") ?? {}) };
+    if (picks.us === id || picks.them === id) {
+      for (const k of ["us", "them"]) if (picks[k] === id) delete picks[k];
+      await game.settings.set(ID, "picks", picks);
+    }
+    if (this.selected === id) { this.selected = null; this.editing = false; }
+    this.expanded.delete(id);
+    this.render({ parts: ["armies", "results", "battle"] });
   }
 
-  static async #onExample() {
-    this.input = exampleInput();
-    await game.settings.set(ID, "calculator", this.input);
-    this.render();
+  /** "Use as our army" / "Use as the enemy": chosen on the Battle tab for the next battle. */
+  async #pick(key, id) {
+    if (!id) return;
+    const picks = { ...(game.settings.get(ID, "picks") ?? {}) };
+    picks[key] = id;
+    const other = key === "us" ? "them" : "us";
+    if (picks[other] === id) delete picks[other];
+    await game.settings.set(ID, "picks", picks);
+    const name = game.settings.get(ID, "armies")?.[id]?.name ?? "";
+    ui.notifications.info(t(key === "us" ? "Armies.PickedUs" : "Armies.PickedThem", { name }));
+    this.render({ parts: ["armies", "battle"] });
   }
 
-  static async #onClear() {
-    this.input = { us: blankSide(true), them: blankSide(false) };
-    await game.settings.set(ID, "calculator", this.input);
-    this.render();
+  /** Every change in the edit form is saved to the army straight away. */
+  static async #onChange(event, form, formData) {
+    if (!this.editing || !event?.target?.closest?.(".tides-army-form")) return;
+    const all = allArmies();
+    const entry = all[this.selected];
+    if (!entry) return;
+    const d = foundry.utils.expandObject(formData.object).army ?? {};
+    // Number boxes left empty come through as null: treat them as 0.
+    for (const f of ["untrained", "trained", "necromancers", "cha", "speech"]) d[f] = Number(d[f]) || 0;
+    d.spec ??= {};
+    for (const sp of SPECIALIST_IDS) d.spec[sp] = Number(d.spec[sp]) || 0;
+    // Officer rows come through as { 0: {...}, 1: {...} }: make them a list again.
+    if (d.officers) d.officers = Object.values(d.officers).map(o => ({ name: o?.name ?? "", bonus: Math.max(1, Math.min(5, Number(o?.bonus) || 1)) }));
+    const kindChanged = d.kind !== entry.side.kind;
+    // Keep what the form doesn't show for this army type (an undead army has no situation boxes, for example).
+    const side = foundry.utils.mergeObject(foundry.utils.mergeObject(blankSide(true), entry.side), d);
+    side.name = (side.name ?? "").trim() || entry.name;
+    entry.side = side;
+    entry.name = side.name;
+    await game.settings.set(ID, "armies", all);
+    // Undead armies have other boxes, so a change of type redraws the form; otherwise only the numbers.
+    if (kindChanged) return this.render({ parts: ["armies", "results"] });
+    this.#updateRow(entry);
+    const parts = ["results"];
+    if (!currentBattle()) parts.push("battle"); // the setup lists the armies by name
+    this.render({ parts });
   }
+
+  /** Bring one row of the list up to date without redrawing the form being typed in. */
+  #updateRow(entry) {
+    const row = this.element.querySelector(`.tides-army-row[data-army-id="${entry.id}"]`);
+    if (!row) return;
+    row.dataset.name = entry.name;
+    const name = row.querySelector(".tides-army-name");
+    if (name) name.textContent = entry.name;
+    const sub = row.querySelector(".tides-army-sub");
+    if (sub) sub.textContent = rowSub(entry.side, armyStats(entry.side));
+    const head = this.element.querySelector(".tides-army-main .tides-army-title");
+    if (head) head.textContent = entry.name;
+  }
+}
+
+// ---------------------------------------------------------------- helpers
+
+/** "Living · 85 soldiers" under a row's name. */
+function rowSub(side, stats) {
+  return `${t(side.kind === "undead" ? "Calculator.Undead" : "Calculator.Living")} · ${t("Armies.SoldiersN", { n: stats.headCount })}`;
+}
+
+/** A d20 bonus: "+5", "+0", "-1". */
+const d20 = v => (v >= 0 ? `+${v}` : `${v}`);
+
+/** "New army", or "New army 2" if that name is taken. */
+function uniqueName(all, base) {
+  const taken = new Set(Object.values(all).map(a => a.name.toLowerCase()));
+  if (!taken.has(base.toLowerCase())) return base;
+  for (let n = 2; ; n++) if (!taken.has(`${base} ${n}`.toLowerCase())) return `${base} ${n}`;
+}
+
+/**
+ * An army's numbers on its own: HP, Morale, soldiers and the d20 bonuses, as our army.
+ * Outnumbering depends on the enemy, so it isn't counted here: worked out against an army of the same size.
+ * The Battle tab adds it when the battle starts.
+ */
+export function armyStats(side) {
+  try {
+    const b = E.createBattle({ us: toArmy(side, true), them: toArmy(side, false) });
+    const bonus = E.clashBonuses(b);
+    const a = b.sides.us, hpB = bonus.hp.us, mB = bonus.morale.us;
+    return {
+      name: a.name,
+      headCount: E.headCount(a.troops), hp: a.hp,
+      morale: a.morale ?? "—", mindless: a.morale == null,
+      moraleParts: a.moraleParts.map(p => ({ label: p.label, value: signed(p.value) })),
+      hpBonus: d20(hpB.total), hpParts: hpB.parts.map(p => ({ label: p.label, value: signed(p.value) })),
+      moraleBonus: d20(mB.total), moraleBonusParts: mB.parts.map(p => ({ label: p.label, value: signed(p.value) })),
+      necromancers: a.necromancers?.start ?? 0,
+      seen: E.describe(a)
+    };
+  } catch (err) {
+    console.error(`${ID} |`, err);
+    return { name: side?.name ?? "?", headCount: 0, hp: 0, morale: "—", error: true, moraleParts: [], hpParts: [], moraleBonusParts: [], hpBonus: "+0", moraleBonus: "+0", seen: {} };
+  }
+}
+
+/** The edit form's data for one army. Every army can have officers and defences; they count when it fights as ours. */
+function sideForm(s) {
+  const check = (table, picked) => Object.entries(table).map(([id, d]) => ({ id, label: d.label, checked: !!picked?.[id] }));
+  return {
+    s,
+    officers: Array.from({ length: OFFICER_ROWS }, (_, i) => ({ i, name: s.officers?.[i]?.name ?? "", bonus: s.officers?.[i]?.bonus ?? 1 })),
+    undead: s.kind === "undead",
+    specialists: SPECIALIST_IDS.map(id => ({ id, label: E.SPECIALISTS[id].label, value: s.spec?.[id] ?? 0 })),
+    situation: SITUATION_GROUPS.map(group => ({
+      group, label: t(`Calculator.Group.${group}`), value: s.situation?.[group] ?? "",
+      options: Object.entries(E.SITUATION).filter(([, d]) => d.group === group)
+        .map(([id, d]) => ({ id, label: `${d.label} (${signed(d.morale)})`, selected: s.situation?.[group] === id }))
+    })),
+    prep: check(E.PREPARATION, s.prep).map(p => ({ ...p, label: `${p.label} (+${E.PREPARATION[p.id].morale})` })),
+    defences: check(E.DEFENCES, s.def),
+    traits: check(E.TRAITS, s.trait)
+  };
+}
+
+/** The read-only view of one army: only what has been filled in. */
+function armySheet(s) {
+  const undead = s.kind === "undead";
+  const on = (table, picked) => Object.entries(picked ?? {}).filter(([id, v]) => v && table[id]).map(([id]) => table[id].label);
+  const troops = [];
+  if (s.untrained) troops.push({ label: t("Calculator.Untrained"), value: s.untrained });
+  if (s.trained) troops.push({ label: t("Calculator.Trained"), value: s.trained });
+  for (const id of SPECIALIST_IDS) if (s.spec?.[id]) troops.push({ label: E.SPECIALISTS[id].label, value: s.spec[id] });
+  if (undead && s.necromancers) troops.push({ label: t("Calculator.Necromancers"), value: s.necromancers });
+  const situation = undead ? [] : SITUATION_GROUPS.filter(g => s.situation?.[g] && E.SITUATION[s.situation[g]])
+    .map(g => ({ label: t(`Calculator.Group.${g}`), value: `${E.SITUATION[s.situation[g]].label} (${signed(E.SITUATION[s.situation[g]].morale)})` }));
+  const prep = undead ? [] : on(E.PREPARATION, s.prep);
+  if (!undead && s.speech) prep.push(`${t("Calculator.Speech")}: ${s.speech}`);
+  return {
+    kind: t(undead ? "Calculator.Undead" : "Calculator.Living"),
+    troops,
+    commander: s.commanderName || s.cha ? `${s.commanderName || t("Armies.Unnamed")} (${t("Armies.ChaShort")} ${signed(Number(s.cha) || 0)})` : "",
+    officers: (s.officers ?? []).filter(o => (o?.name ?? "").trim()).map(o => `${o.name.trim()} (+${Number(o.bonus) || 1})`),
+    situation, prep,
+    traits: on(E.TRAITS, s.trait),
+    defending: !!s.isDefender,
+    defences: on(E.DEFENCES, s.def)
+  };
 }

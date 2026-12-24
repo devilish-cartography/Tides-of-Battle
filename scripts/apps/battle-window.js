@@ -152,23 +152,23 @@ function encounterContext(b, gm) {
 }
 
 function setupContext() {
-  const calc = game.settings.get(ID, "calculator") ?? {};
-  const sources = [];
-  if (calc.us) sources.push({ value: "calc:us", label: t("Battle.FromCalcUs", { name: calc.us.name || "?" }) });
-  if (calc.them) sources.push({ value: "calc:them", label: t("Battle.FromCalcThem", { name: calc.them.name || "?" }) });
-  for (const a of savedArmies()) sources.push({ value: `saved:${a.id}`, label: t("Battle.FromSaved", { name: a.name }) });
-  const pick = want => sources.map(s => ({ ...s, selected: s.value === want }));
+  const armies = savedArmies();
+  const ids = new Set(armies.map(a => a.id));
+  // The armies picked last time (Use as our army / the enemy, or the last battle), else the first two in the list.
+  const picks = game.settings.get(ID, "picks") ?? {};
+  const us = ids.has(picks.us) ? picks.us : armies[0]?.id;
+  const them = ids.has(picks.them) && picks.them !== us ? picks.them : armies.find(a => a.id !== us)?.id;
+  const pick = want => armies.map(a => ({ value: a.id, label: a.name, selected: a.id === want }));
+  const name = id => armies.find(a => a.id === id)?.name;
   return {
-    name: calc.us?.name && calc.them?.name ? `${calc.us.name} vs ${calc.them.name}` : t("Battle.DefaultName"),
-    us: pick("calc:us"), them: pick("calc:them"), empty: sources.length === 0
+    name: name(us) && name(them) ? `${name(us)} vs ${name(them)}` : t("Battle.DefaultName"),
+    us: pick(us), them: pick(them), empty: armies.length < 2
   };
 }
 
-/** The form-shaped army for a setup choice ("calc:us", "calc:them" or "saved:<id>"). */
-function source(value) {
-  const [kind, ref] = value.split(":");
-  if (kind === "calc") return game.settings.get(ID, "calculator")?.[ref] ?? null;
-  return (game.settings.get(ID, "armies") ?? {})[ref]?.side ?? null;
+/** The form-shaped army for a saved army's id. */
+function source(id) {
+  return (game.settings.get(ID, "armies") ?? {})[id]?.side ?? null;
 }
 
 // ---------------------------------------------------------------- changing the battle (GM)
@@ -215,13 +215,15 @@ export async function applyPlayerChoice({ uid, partyId, userName }) {
 export const BATTLE_ACTIONS = {
   async start() {
     const el = this.element;
-    const usSide = source(el.querySelector("[name=usSource]")?.value ?? "");
-    const themSide = source(el.querySelector("[name=themSource]")?.value ?? "");
+    const usId = el.querySelector("[name=usSource]")?.value ?? "";
+    const themId = el.querySelector("[name=themSource]")?.value ?? "";
+    const usSide = source(usId), themSide = source(themId);
     if (!usSide || !themSide) return ui.notifications.warn(t("Battle.PickBoth"));
-    // Defences belong to the place: they always come from the Armies tab's "Our army" column.
-    const calcUs = game.settings.get(ID, "calculator")?.us;
-    const us = toArmy({ ...usSide, isDefender: calcUs?.isDefender ?? usSide.isDefender, def: calcUs?.def ?? usSide.def }, true);
+    if (usId === themId) return ui.notifications.warn(t("Battle.PickTwo"));
+    // Our army brings its own defences (and officers); the enemy's are not used.
+    const us = toArmy(usSide, true);
     const them = toArmy(themSide, false);
+    await game.settings.set(ID, "picks", { us: usId, them: themId });
     if (!E.headCount(us.troops) || !E.headCount(them.troops)) return ui.notifications.warn(t("Battle.NoTroops"));
     const name = (el.querySelector("[name=battleName]")?.value || "").trim() || t("Battle.DefaultName");
     const b = E.createBattle({ name, us, them });
