@@ -342,3 +342,19 @@
 .tides-of-battle .tides-army-sheet p { margin: 2px 0 4px; }
 .tides-of-battle .tides-army-placeholder { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--tides-ink-soft); font-style: italic; text-align: center; }
 .tides-of-battle .tides-army-placeholder i { font-size: 3em; opacity: 0.35; }
+
+/* ---------------- Army regions (0.7.3): The army, then everything that changes HP, then Morale ---------------- */
+.tides-of-battle .tides-region { margin: 8px 0 10px; padding: 2px 10px 8px; border: 1px solid var(--tides-line); border-left-width: 5px; border-radius: 5px; background: rgba(255, 250, 235, 0.3); }
+.tides-of-battle .tides-region-army { border-left-color: #6b4a2b; }
+.tides-of-battle .tides-region-hp { border-left-color: #a8321f; background: rgba(192, 57, 43, 0.06); }
+.tides-of-battle .tides-region-morale { border-left-color: #b8892a; background: rgba(212, 165, 55, 0.08); }
+.tides-of-battle .tides-region-title { display: flex; align-items: center; gap: 6px; margin: 4px 0 2px; padding: 0; border: none; font-size: 1.1em; color: var(--tides-ink); }
+.tides-of-battle .tides-region-hp .tides-region-title i { color: #a8321f; }
+.tides-of-battle .tides-region-morale .tides-region-title i { color: #b8892a; }
+.tides-of-battle .tides-region-army .tides-region-title i { color: #6b4a2b; }
+.tides-of-battle .tides-region h4:first-of-type { margin-top: 6px; }
+.tides-of-battle .tides-checks-gap { margin: 4px 0; }
+.tides-of-battle .tides-sheet-list { margin: 2px 0; padding-left: 1.1em; }
+.tides-of-battle .tides-sheet-list li { margin: 1px 0; }
+.tides-of-battle .tides-sheet-label { color: var(--tides-ink-soft); }
+.tides-of-battle .tides-army-sheet .tides-none { margin: 2px 0; font-style: italic; color: var(--tides-ink-soft); }

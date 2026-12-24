@@ -55,18 +55,31 @@ Open the rook's **Armies** tab. It works like Foundry's journal list, in three p
 
 With no armies yet, **Add the example armies** adds a worked example: a village against 300 raiders.
 
-When editing, fill in:
+The army is laid out in three regions, both when you read it and when you edit it:
+
+**The army:** who they are and how many.
 
 | Section | What to enter |
 |---|---|
 | **Name, Army type** | Choose *Undead horde* for undead. It then asks for the number of **Necromancers**, and Morale disappears, because undead fight until they are destroyed. |
-| **Troops** | How many of each kind fight. Untrained militia are farmers with spears. Trained militia are soldiers. Specialists (cavalry, mages, archers, siege engineers, healers) each add their own bonus. |
-| **Commander** | Their name and Charisma modifier. The Charisma modifier is added to every Morale roll while they stand. |
+| **Troops** | How many of each kind fight. They set the army's HP and its Morale from troops. Untrained militia are farmers with spears. Trained militia are soldiers. Specialists (cavalry, mages, archers, siege engineers, healers) each add their own bonus to the contests. |
+| **Commander** | Their name. (Their Charisma is under Morale.) |
 | **Officers** | Named NPC officers who can lead detachments. They count when this army fights as our army. |
-| **Situation** | Why they fight, how well fed they are, and their condition. Each choice shows what it does to Morale. |
-| **Preparation** | What they did before the battle (built walls, drilled, scouted…), plus a rousing speech worth 0–2. Each adds to starting Morale. |
-| **Defences** | Tick **We are defending this place**, then the walls, gatehouse, keep or temple you have. They count when this army fights as our army. |
-| **Traits** | Special armies: Terrifying, Disciplined, Fanatical, Skittish or Mindless. |
+| **Defences** | Tick **We are defending this place** when the army holds a place. Its defences, under HP and Morale, count only then, and only when it fights as our army. |
+
+**HP** (red): everything that changes HP.
+
+| Section | What to enter |
+|---|---|
+| **Defences: HP contest** | Palisade / ditch, stone walls, gatehouse / towers. Each shows what it adds; the gatehouse adds to both contests. |
+
+**Morale** (gold): everything that changes Morale.
+
+| Section | What to enter |
+|---|---|
+| **Starting Morale** | Why they fight, how well fed they are, their condition, what they did before the battle (built walls, drilled, scouted…), and a rousing speech worth 0–2. Undead skip this. |
+| **Morale contest** | The commander's Charisma, a keep or temple, and the Terrifying and Disciplined traits. Undead still roll this contest: winning it costs the other side Morale. |
+| **Losing Morale** | Mindless, Fanatical or Skittish. |
 
 ![The Armies tab: the army list with its icons, the chosen army, and its numbers](docs/images/armies.png)
 
@@ -225,7 +238,12 @@ game.modules.get("tides-of-battle").api.armies.list();
 game.modules.get("tides-of-battle").api.armies.get("Lord Aldric's Knights");
 ```
 
-## What's in this version (0.7.2)
+## What's in this version (0.7.3)
+
+- **The army is grouped by what each modifier changes:** *The army* (type, troops, commander, officers, defending), then **HP** (red) and **Morale** (gold). Each option says what it adds, for example *Gatehouse / towers (HP contest +1, Morale contest +1)*.
+- The numbers on the right now show an undead army's Morale contest bonus too.
+
+### 0.7.2
 
 - **The module comes with no armies.** Moving the old Armies tab columns into the list now skips the worked example the old tab started with, unless you had changed it.
 

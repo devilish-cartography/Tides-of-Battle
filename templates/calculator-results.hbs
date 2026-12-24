@@ -25,12 +25,10 @@
     </div>
     <ul class="tides-parts">{{#each r.hpParts as |p|}}<li><span>{{p.label}}</span><b>{{p.value}}</b></li>{{else}}<li class="tides-none">{{localize "TIDES.Calculator.NoBonus"}}</li>{{/each}}</ul>
 
-    {{#unless r.mindless}}
     <div class="tides-bonus">
       <span>{{localize "TIDES.Calculator.MoraleRoll"}}</span><b>d20 {{r.moraleBonus}}</b>
     </div>
     <ul class="tides-parts">{{#each r.moraleBonusParts as |p|}}<li><span>{{p.label}}</span><b>{{p.value}}</b></li>{{else}}<li class="tides-none">{{localize "TIDES.Calculator.NoBonus"}}</li>{{/each}}</ul>
-    {{/unless}}
 
     <p class="tides-note">{{localize "TIDES.Armies.OutnumberNote"}}</p>
     <div class="tides-seen">

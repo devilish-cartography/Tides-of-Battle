@@ -21,6 +21,8 @@ The game rules are in `DESIGN.md`, and all of them are decided. This file is abo
 ## 2. Build phases
 Each phase ends with something you can try in Foundry.
 
+**v0.7.3:** at the user's request, the army form and view are grouped by what each modifier changes: *The army* (name, type, troops, commander, officers, "defending"), **HP** (defences with hpRoll; the gatehouse adds to both, so it sits here with both effects in its label) and **Morale** (starting Morale: situation, preparation, speech; Morale contest: Charisma, keep, temple, Terrifying, Disciplined; losing Morale: Mindless, Fanatical, Skittish). Undead still roll the Morale contest, so its bonus shows on the right for them too.
+
 **v0.7.2:** the user wants the released module to come with no armies. The module never stored any (the `armies` setting defaults to {}), but `moveOldColumns` would save the old tab's untouched example (Millbrook village / Raiders). It now skips a side whose name, troops and commander still match `exampleInput()`. Their test world keeps its three armies.
 
 **v0.7.1:** the army list has a fixed width (260px), so it no longer widens when no army is chosen (the right-hand card is hidden then).
