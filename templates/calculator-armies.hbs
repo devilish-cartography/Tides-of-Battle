@@ -24,7 +24,7 @@
           <span>{{localize "TIDES.Calculator.HP"}} <b>{{a.stats.hp}}</b></span>
           <span>{{localize "TIDES.Calculator.Morale"}} <b>{{a.stats.morale}}</b></span>
           <span>{{localize "TIDES.Calculator.HPRoll"}} <b>d20 {{a.stats.hpBonus}}</b></span>
-          {{#unless a.stats.mindless}}<span>{{localize "TIDES.Calculator.MoraleRoll"}} <b>d20 {{a.stats.moraleBonus}}</b></span>{{/unless}}
+          <span>{{localize "TIDES.Calculator.MoraleRoll"}} <b>d20 {{a.stats.moraleBonus}}</b></span>
           <span class="tides-army-seen">{{localize "TIDES.Calculator.PlayersSee"}} <b>{{a.stats.seen.hp}}</b> · <b>{{a.stats.seen.morale}}</b></span>
         </div>
         {{/if}}
@@ -55,109 +55,147 @@
     {{#with form as |f|}}
     <div class="tides-army-form">
       <p class="tides-note">{{localize "TIDES.Armies.EditIntro"}}</p>
-      <div class="tides-row">
-        <label>{{localize "TIDES.Calculator.Name"}}</label>
-        <input type="text" name="army.name" value="{{f.s.name}}">
-      </div>
-      <div class="tides-row">
-        <label>{{localize "TIDES.Calculator.Kind"}}</label>
-        <select name="army.kind">
-          <option value="living" {{#unless f.undead}}selected{{/unless}}>{{localize "TIDES.Calculator.Living"}}</option>
-          <option value="undead" {{#if f.undead}}selected{{/if}}>{{localize "TIDES.Calculator.Undead"}}</option>
-        </select>
-      </div>
-      {{#if f.undead}}
-      <div class="tides-row">
-        <label>{{localize "TIDES.Calculator.Necromancers"}}</label>
-        <input type="number" min="0" step="1" name="army.necromancers" value="{{f.s.necromancers}}">
-      </div>
-      {{/if}}
 
-      <h4>{{localize "TIDES.Calculator.Troops"}}</h4>
-      <div class="tides-grid">
-        <label>{{localize "TIDES.Calculator.Untrained"}}</label>
-        <input type="number" min="0" step="1" name="army.untrained" value="{{f.s.untrained}}">
-        <label>{{localize "TIDES.Calculator.Trained"}}</label>
-        <input type="number" min="0" step="1" name="army.trained" value="{{f.s.trained}}">
-        {{#each f.specialists as |sp|}}
-        <label>{{sp.label}}</label>
-        <input type="number" min="0" step="1" name="army.spec.{{sp.id}}" value="{{sp.value}}">
+      {{!-- The army itself: who they are and how many. Troops set both HP and Morale. --}}
+      <section class="tides-region tides-region-army">
+        <h3 class="tides-region-title"><i class="fa-solid fa-people-group"></i> {{localize "TIDES.Armies.RegionArmy"}}</h3>
+        <div class="tides-row">
+          <label>{{localize "TIDES.Calculator.Name"}}</label>
+          <input type="text" name="army.name" value="{{f.s.name}}">
+        </div>
+        <div class="tides-row">
+          <label>{{localize "TIDES.Calculator.Kind"}}</label>
+          <select name="army.kind">
+            <option value="living" {{#unless f.undead}}selected{{/unless}}>{{localize "TIDES.Calculator.Living"}}</option>
+            <option value="undead" {{#if f.undead}}selected{{/if}}>{{localize "TIDES.Calculator.Undead"}}</option>
+          </select>
+        </div>
+        {{#if f.undead}}
+        <div class="tides-row">
+          <label>{{localize "TIDES.Calculator.Necromancers"}}</label>
+          <input type="number" min="0" step="1" name="army.necromancers" value="{{f.s.necromancers}}">
+        </div>
+        {{/if}}
+
+        <h4>{{localize "TIDES.Calculator.Troops"}} <i class="fa-solid fa-circle-info" data-tooltip="{{localize "TIDES.Armies.TroopsHint"}}"></i></h4>
+        <div class="tides-grid">
+          <label>{{localize "TIDES.Calculator.Untrained"}}</label>
+          <input type="number" min="0" step="1" name="army.untrained" value="{{f.s.untrained}}">
+          <label>{{localize "TIDES.Calculator.Trained"}}</label>
+          <input type="number" min="0" step="1" name="army.trained" value="{{f.s.trained}}">
+          {{#each f.specialists as |sp|}}
+          <label>{{sp.label}}</label>
+          <input type="number" min="0" step="1" name="army.spec.{{sp.id}}" value="{{sp.value}}">
+          {{/each}}
+        </div>
+
+        <h4>{{localize "TIDES.Calculator.Commander"}}</h4>
+        <div class="tides-row">
+          <label>{{localize "TIDES.Calculator.Name"}}</label>
+          <input type="text" name="army.commanderName" value="{{f.s.commanderName}}">
+        </div>
+
+        <h4>{{localize "TIDES.Calculator.Officers"}} <i class="fa-solid fa-circle-info" data-tooltip="{{localize "TIDES.Calculator.OfficersHint"}}"></i></h4>
+        <div class="tides-officers">
+          {{#each f.officers as |o|}}
+          <input type="text" name="army.officers.{{o.i}}.name" value="{{o.name}}" placeholder="{{localize "TIDES.Calculator.OfficerName"}}">
+          <input type="number" min="1" max="5" step="1" name="army.officers.{{o.i}}.bonus" value="{{o.bonus}}" aria-label="{{localize "TIDES.Calculator.OfficerBonus"}}" data-tooltip="{{localize "TIDES.Calculator.OfficerBonus"}}">
+          {{/each}}
+        </div>
+
+        <h4>{{localize "TIDES.Calculator.Defences"}} <i class="fa-solid fa-circle-info" data-tooltip="{{localize "TIDES.Armies.DefencesHint"}}"></i></h4>
+        <label class="tides-check"><input type="checkbox" name="army.isDefender" {{#if f.s.isDefender}}checked{{/if}}> {{localize "TIDES.Calculator.Defending"}}</label>
+      </section>
+
+      {{!-- Everything that changes HP. --}}
+      <section class="tides-region tides-region-hp">
+        <h3 class="tides-region-title"><i class="fa-solid fa-heart"></i> {{localize "TIDES.Armies.RegionHP"}}</h3>
+        <p class="tides-note">{{localize "TIDES.Armies.HPIntro"}}</p>
+        <h4>{{localize "TIDES.Armies.HPDefences"}}</h4>
+        <div class="tides-checks">
+          {{#each f.hpDefences as |d|}}
+          <label class="tides-check"><input type="checkbox" name="army.def.{{d.id}}" {{#if d.checked}}checked{{/if}}> {{d.label}}</label>
+          {{/each}}
+        </div>
+      </section>
+
+      {{!-- Everything that changes Morale. --}}
+      <section class="tides-region tides-region-morale">
+        <h3 class="tides-region-title"><i class="fa-solid fa-flag"></i> {{localize "TIDES.Armies.RegionMorale"}}</h3>
+        {{#if f.undead}}
+        <p class="tides-note">{{localize "TIDES.Armies.UndeadMorale"}}</p>
+        {{else}}
+        <h4>{{localize "TIDES.Armies.StartingMorale"}}</h4>
+        {{#each f.situation as |sit|}}
+        <div class="tides-row">
+          <label>{{sit.label}}</label>
+          <select name="army.situation.{{sit.group}}">
+            <option value="">—</option>
+            {{#each sit.options as |o|}}<option value="{{o.id}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+          </select>
+        </div>
         {{/each}}
-      </div>
+        <div class="tides-checks tides-checks-gap">
+          {{#each f.prep as |p|}}
+          <label class="tides-check"><input type="checkbox" name="army.prep.{{p.id}}" {{#if p.checked}}checked{{/if}}> {{p.label}}</label>
+          {{/each}}
+        </div>
+        <div class="tides-row">
+          <label>{{localize "TIDES.Calculator.Speech"}}</label>
+          <input type="number" min="0" max="2" step="1" name="army.speech" value="{{f.s.speech}}">
+        </div>
+        {{/if}}
 
-      <h4>{{localize "TIDES.Calculator.Commander"}}</h4>
-      <div class="tides-row">
-        <label>{{localize "TIDES.Calculator.Name"}}</label>
-        <input type="text" name="army.commanderName" value="{{f.s.commanderName}}">
-      </div>
-      <div class="tides-grid">
-        <label>{{localize "TIDES.Calculator.Cha"}}</label>
-        <input type="number" min="-5" max="10" step="1" name="army.cha" value="{{f.s.cha}}">
-      </div>
+        <h4>{{localize "TIDES.Armies.MoraleContest"}}</h4>
+        <div class="tides-grid">
+          <label>{{localize "TIDES.Calculator.Cha"}}</label>
+          <input type="number" min="-5" max="10" step="1" name="army.cha" value="{{f.s.cha}}">
+        </div>
+        <div class="tides-checks tides-checks-gap">
+          {{#each f.moraleDefences as |d|}}
+          <label class="tides-check"><input type="checkbox" name="army.def.{{d.id}}" {{#if d.checked}}checked{{/if}}> {{d.label}}</label>
+          {{/each}}
+          {{#each f.rollTraits as |tr|}}
+          <label class="tides-check"><input type="checkbox" name="army.trait.{{tr.id}}" {{#if tr.checked}}checked{{/if}}> {{tr.label}}</label>
+          {{/each}}
+        </div>
 
-      <h4>{{localize "TIDES.Calculator.Officers"}} <i class="fa-solid fa-circle-info" data-tooltip="{{localize "TIDES.Calculator.OfficersHint"}}"></i></h4>
-      <div class="tides-officers">
-        {{#each f.officers as |o|}}
-        <input type="text" name="army.officers.{{o.i}}.name" value="{{o.name}}" placeholder="{{localize "TIDES.Calculator.OfficerName"}}">
-        <input type="number" min="1" max="5" step="1" name="army.officers.{{o.i}}.bonus" value="{{o.bonus}}" aria-label="{{localize "TIDES.Calculator.OfficerBonus"}}" data-tooltip="{{localize "TIDES.Calculator.OfficerBonus"}}">
-        {{/each}}
-      </div>
-
-      {{#unless f.undead}}
-      <h4>{{localize "TIDES.Calculator.Situation"}}</h4>
-      {{#each f.situation as |sit|}}
-      <div class="tides-row">
-        <label>{{sit.label}}</label>
-        <select name="army.situation.{{sit.group}}">
-          <option value="">—</option>
-          {{#each sit.options as |o|}}<option value="{{o.id}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
-        </select>
-      </div>
-      {{/each}}
-
-      <h4>{{localize "TIDES.Calculator.Preparation"}}</h4>
-      <div class="tides-checks">
-        {{#each f.prep as |p|}}
-        <label class="tides-check"><input type="checkbox" name="army.prep.{{p.id}}" {{#if p.checked}}checked{{/if}}> {{p.label}}</label>
-        {{/each}}
-      </div>
-      <div class="tides-row">
-        <label>{{localize "TIDES.Calculator.Speech"}}</label>
-        <input type="number" min="0" max="2" step="1" name="army.speech" value="{{f.s.speech}}">
-      </div>
-      {{/unless}}
-
-      <h4>{{localize "TIDES.Calculator.Defences"}} <i class="fa-solid fa-circle-info" data-tooltip="{{localize "TIDES.Armies.DefencesHint"}}"></i></h4>
-      <label class="tides-check"><input type="checkbox" name="army.isDefender" {{#if f.s.isDefender}}checked{{/if}}> {{localize "TIDES.Calculator.Defending"}}</label>
-      <div class="tides-checks">
-        {{#each f.defences as |d|}}
-        <label class="tides-check"><input type="checkbox" name="army.def.{{d.id}}" {{#if d.checked}}checked{{/if}}> {{d.label}}</label>
-        {{/each}}
-      </div>
-
-      <h4>{{localize "TIDES.Calculator.Traits"}}</h4>
-      <div class="tides-checks">
-        {{#each f.traits as |tr|}}
-        <label class="tides-check"><input type="checkbox" name="army.trait.{{tr.id}}" {{#if tr.checked}}checked{{/if}}> {{tr.label}}</label>
-        {{/each}}
-      </div>
+        <h4>{{localize "TIDES.Armies.MoraleLoss"}}</h4>
+        <div class="tides-checks">
+          {{#each f.otherTraits as |tr|}}
+          <label class="tides-check"><input type="checkbox" name="army.trait.{{tr.id}}" {{#if tr.checked}}checked{{/if}}> {{tr.label}}</label>
+          {{/each}}
+        </div>
+      </section>
     </div>
     {{/with}}
 
     {{else}}
     {{#with sheet as |v|}}
     <div class="tides-army-sheet">
-      <p class="tides-army-kind">{{v.kind}}</p>
-      <h4>{{localize "TIDES.Calculator.Troops"}}</h4>
-      <ul class="tides-parts">{{#each v.troops as |r|}}<li><span>{{r.label}}</span><b>{{r.value}}</b></li>{{else}}<li class="tides-none">{{localize "TIDES.Armies.NoTroops"}}</li>{{/each}}</ul>
-      {{#if v.commander}}<h4>{{localize "TIDES.Calculator.Commander"}}</h4><p>{{v.commander}}</p>{{/if}}
-      {{#if v.officers.length}}<h4>{{localize "TIDES.Calculator.Officers"}}</h4><p>{{#each v.officers as |o|}}{{o}}{{#unless @last}}, {{/unless}}{{/each}}</p>{{/if}}
-      {{#if v.situation.length}}<h4>{{localize "TIDES.Calculator.Situation"}}</h4>
-      <ul class="tides-parts">{{#each v.situation as |r|}}<li><span>{{r.label}}</span><b>{{r.value}}</b></li>{{/each}}</ul>{{/if}}
-      {{#if v.prep.length}}<h4>{{localize "TIDES.Calculator.Preparation"}}</h4><p>{{#each v.prep as |p|}}{{p}}{{#unless @last}}, {{/unless}}{{/each}}</p>{{/if}}
-      {{#if v.defending}}<h4>{{localize "TIDES.Calculator.Defences"}}</h4>
-      <p>{{localize "TIDES.Calculator.Defending"}}{{#if v.defences.length}}: {{#each v.defences as |d|}}{{d}}{{#unless @last}}, {{/unless}}{{/each}}{{/if}}</p>{{/if}}
-      {{#if v.traits.length}}<h4>{{localize "TIDES.Calculator.Traits"}}</h4><p>{{#each v.traits as |tr|}}{{tr}}{{#unless @last}}, {{/unless}}{{/each}}</p>{{/if}}
+      <section class="tides-region tides-region-army">
+        <h3 class="tides-region-title"><i class="fa-solid fa-people-group"></i> {{localize "TIDES.Armies.RegionArmy"}}</h3>
+        <p class="tides-army-kind">{{v.kind}}{{#if v.defending}} · {{localize "TIDES.Calculator.Defending"}}{{/if}}</p>
+        <ul class="tides-parts">{{#each v.troops as |r|}}<li><span>{{r.label}}</span><b>{{r.value}}</b></li>{{else}}<li class="tides-none">{{localize "TIDES.Armies.NoTroops"}}</li>{{/each}}</ul>
+        {{#if v.commander}}<p><span class="tides-sheet-label">{{localize "TIDES.Calculator.Commander"}}:</span> {{v.commander}}</p>{{/if}}
+        {{#if v.officers.length}}<p><span class="tides-sheet-label">{{localize "TIDES.Calculator.Officers"}}:</span> {{#each v.officers as |o|}}{{o}}{{#unless @last}}, {{/unless}}{{/each}}</p>{{/if}}
+      </section>
+      <section class="tides-region tides-region-hp">
+        <h3 class="tides-region-title"><i class="fa-solid fa-heart"></i> {{localize "TIDES.Armies.RegionHP"}}</h3>
+        {{#if v.hp.length}}<ul class="tides-sheet-list">{{#each v.hp as |x|}}<li>{{x}}</li>{{/each}}</ul>
+        {{else}}<p class="tides-none">{{localize "TIDES.Armies.NoneChosen"}}</p>{{/if}}
+      </section>
+      <section class="tides-region tides-region-morale">
+        <h3 class="tides-region-title"><i class="fa-solid fa-flag"></i> {{localize "TIDES.Armies.RegionMorale"}}</h3>
+        {{#if v.hasMorale}}
+        {{#if v.situation.length}}<ul class="tides-parts">{{#each v.situation as |r|}}<li><span>{{r.label}}</span><b>{{r.value}}</b></li>{{/each}}</ul>{{/if}}
+        <ul class="tides-sheet-list">
+          {{#each v.prep as |p|}}<li>{{p}}</li>{{/each}}
+          {{#each v.moraleRoll as |p|}}<li>{{p}}</li>{{/each}}
+          {{#each v.otherTraits as |p|}}<li>{{p}}</li>{{/each}}
+        </ul>
+        {{else}}<p class="tides-none">{{localize "TIDES.Armies.NoneChosen"}}</p>{{/if}}
+      </section>
     </div>
     {{/with}}
     {{/if}}

@@ -395,9 +395,29 @@ export function armyStats(side) {
   }
 }
 
+/*
+ * The modifiers, grouped by what they change: HP or Morale.
+ * A defence that adds to both contests (the gatehouse) sits with HP, its label naming both effects.
+ */
+const DEF_HP = Object.keys(E.DEFENCES).filter(id => E.DEFENCES[id].hpRoll);
+const DEF_MORALE = Object.keys(E.DEFENCES).filter(id => !E.DEFENCES[id].hpRoll && E.DEFENCES[id].moraleRoll);
+const TRAIT_ROLL = Object.keys(E.TRAITS).filter(id => E.TRAITS[id].moraleRoll);
+const TRAIT_OTHER = Object.keys(E.TRAITS).filter(id => !E.TRAITS[id].moraleRoll);
+
+/** "Terrifying (Morale contest +2)". */
+const rollTraitLabel = id => `${E.TRAITS[id].label.split(" (")[0]} (${t("Armies.EffMorale", { n: signed(E.TRAITS[id].moraleRoll) })})`;
+
+/** "Palisade / ditch (HP contest +2)", "Gatehouse / towers (HP contest +1, Morale contest +1)". */
+function defenceLabel(id) {
+  const d = E.DEFENCES[id], bits = [];
+  if (d.hpRoll) bits.push(t("Armies.EffHP", { n: signed(d.hpRoll) }));
+  if (d.moraleRoll) bits.push(t("Armies.EffMorale", { n: signed(d.moraleRoll) }));
+  return `${d.label} (${bits.join(", ")})`;
+}
+
 /** The edit form's data for one army. Every army can have officers and defences; they count when it fights as ours. */
 function sideForm(s) {
-  const check = (table, picked) => Object.entries(table).map(([id, d]) => ({ id, label: d.label, checked: !!picked?.[id] }));
+  const check = (ids, table, picked, label = id => table[id].label) => ids.map(id => ({ id, label: label(id), checked: !!picked?.[id] }));
   return {
     s,
     officers: Array.from({ length: OFFICER_ROWS }, (_, i) => ({ i, name: s.officers?.[i]?.name ?? "", bonus: s.officers?.[i]?.bonus ?? 1 })),
@@ -408,16 +428,18 @@ function sideForm(s) {
       options: Object.entries(E.SITUATION).filter(([, d]) => d.group === group)
         .map(([id, d]) => ({ id, label: `${d.label} (${signed(d.morale)})`, selected: s.situation?.[group] === id }))
     })),
-    prep: check(E.PREPARATION, s.prep).map(p => ({ ...p, label: `${p.label} (+${E.PREPARATION[p.id].morale})` })),
-    defences: check(E.DEFENCES, s.def),
-    traits: check(E.TRAITS, s.trait)
+    prep: check(Object.keys(E.PREPARATION), E.PREPARATION, s.prep, id => `${E.PREPARATION[id].label} (+${E.PREPARATION[id].morale})`),
+    hpDefences: check(DEF_HP, E.DEFENCES, s.def, defenceLabel),
+    moraleDefences: check(DEF_MORALE, E.DEFENCES, s.def, defenceLabel),
+    rollTraits: check(TRAIT_ROLL, E.TRAITS, s.trait, rollTraitLabel),
+    otherTraits: check(TRAIT_OTHER, E.TRAITS, s.trait)
   };
 }
 
-/** The read-only view of one army: only what has been filled in. */
+/** The read-only view of one army: only what has been filled in, grouped the same way as the form. */
 function armySheet(s) {
   const undead = s.kind === "undead";
-  const on = (table, picked) => Object.entries(picked ?? {}).filter(([id, v]) => v && table[id]).map(([id]) => table[id].label);
+  const on = (ids, picked, label) => ids.filter(id => picked?.[id]).map(label);
   const troops = [];
   if (s.untrained) troops.push({ label: t("Calculator.Untrained"), value: s.untrained });
   if (s.trained) troops.push({ label: t("Calculator.Trained"), value: s.trained });
@@ -425,16 +447,24 @@ function armySheet(s) {
   if (undead && s.necromancers) troops.push({ label: t("Calculator.Necromancers"), value: s.necromancers });
   const situation = undead ? [] : SITUATION_GROUPS.filter(g => s.situation?.[g] && E.SITUATION[s.situation[g]])
     .map(g => ({ label: t(`Calculator.Group.${g}`), value: `${E.SITUATION[s.situation[g]].label} (${signed(E.SITUATION[s.situation[g]].morale)})` }));
-  const prep = undead ? [] : on(E.PREPARATION, s.prep);
-  if (!undead && s.speech) prep.push(`${t("Calculator.Speech")}: ${s.speech}`);
+  const prep = undead ? [] : on(Object.keys(E.PREPARATION), s.prep, id => `${E.PREPARATION[id].label} (+${E.PREPARATION[id].morale})`);
+  if (!undead && s.speech) prep.push(`${t("Calculator.Speech")}: +${s.speech}`);
+  const defending = !!s.isDefender;
+  const cha = Number(s.cha) || 0;
+  const hp = defending ? on(DEF_HP, s.def, defenceLabel) : [];
+  const moraleRoll = [];
+  if (cha) moraleRoll.push(`${t("Armies.Cha")} (${t("Armies.EffMorale", { n: signed(cha) })})`);
+  if (defending) moraleRoll.push(...on(DEF_MORALE, s.def, defenceLabel));
+  moraleRoll.push(...on(TRAIT_ROLL, s.trait, rollTraitLabel));
   return {
     kind: t(undead ? "Calculator.Undead" : "Calculator.Living"),
     troops,
-    commander: s.commanderName || s.cha ? `${s.commanderName || t("Armies.Unnamed")} (${t("Armies.ChaShort")} ${signed(Number(s.cha) || 0)})` : "",
+    commander: s.commanderName || "",
     officers: (s.officers ?? []).filter(o => (o?.name ?? "").trim()).map(o => `${o.name.trim()} (+${Number(o.bonus) || 1})`),
-    situation, prep,
-    traits: on(E.TRAITS, s.trait),
-    defending: !!s.isDefender,
-    defences: on(E.DEFENCES, s.def)
+    defending,
+    hp,
+    situation, prep, moraleRoll,
+    otherTraits: on(TRAIT_OTHER, s.trait, id => E.TRAITS[id].label),
+    hasMorale: situation.length || prep.length || moraleRoll.length || on(TRAIT_OTHER, s.trait, id => id).length
   };
 }

@@ -15,7 +15,7 @@
       "Untrained": "Untrained militia",
       "Trained": "Trained militia",
       "Commander": "Commander",
-      "Cha": "Charisma modifier",
+      "Cha": "Commander's Charisma",
       "Situation": "Situation",
       "Group": {
         "cause": "Cause",
@@ -316,9 +316,23 @@
       "NoTroops": "No troops yet.",
       "Unnamed": "Unnamed",
       "ChaShort": "CHA",
-      "DefencesHint": "Defences and officers count when this army fights as our army. The enemy's are not used.",
+      "DefencesHint": "Tick this when the army holds a place. Its defences (under HP and Morale) count only then, and only when it fights as our army.",
       "OutnumberNote": "Outnumbering depends on the enemy, so it is added when the battle starts.",
-      "Moved": "Tides of Battle: {n} army(s) from the old Armies tab columns were saved to the new army list."
+      "Moved": "Tides of Battle: {n} army(s) from the old Armies tab columns were saved to the new army list.",
+      "RegionArmy": "The army",
+      "RegionHP": "HP",
+      "RegionMorale": "Morale",
+      "TroopsHint": "Head counts. They set the army's HP and its Morale from troops. Trained militia and specialists also add to the contests (see the numbers on the right).",
+      "HPIntro": "Trained militia and specialists add to the HP contest on their own. Defences count only while this army is defending.",
+      "HPDefences": "Defences: HP contest",
+      "UndeadMorale": "Undead have no Morale to lose, but they still roll the Morale contest: winning it costs the other side Morale.",
+      "StartingMorale": "Starting Morale",
+      "MoraleContest": "Morale contest",
+      "MoraleLoss": "Losing Morale",
+      "NoneChosen": "Nothing chosen.",
+      "EffHP": "HP contest {n}",
+      "EffMorale": "Morale contest {n}",
+      "Cha": "Commander's Charisma"
     }
   }
 }
