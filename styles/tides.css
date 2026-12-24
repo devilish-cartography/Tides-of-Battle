@@ -304,7 +304,8 @@
 .chat-message .tides-card .tides-card-encounter h4 { margin: 0; font-size: 1.05em; font-family: inherit; line-height: 1.25; border: none; }
 
 /* ---------------- The Armies tab (0.7.0): a list like Foundry's journals, the chosen army, its numbers ---------------- */
-.tides-gm .tides-armies { display: grid; grid-template-columns: minmax(260px, 40%) minmax(0, 1fr); gap: 10px; min-height: 0; overflow: hidden; }
+.tides-gm .tides-armies { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 10px; min-height: 0; overflow: hidden; }
+/* The list keeps one width whether or not an army is chosen. */
 .tides-gm[data-army-mode="none"] .tides-armies { grid-column: 1 / -1; }
 .tides-gm[data-army-mode="none"] .tides-results { display: none; }
 
