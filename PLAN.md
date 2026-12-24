@@ -21,6 +21,8 @@ The game rules are in `DESIGN.md`, and all of them are decided. This file is abo
 ## 2. Build phases
 Each phase ends with something you can try in Foundry.
 
+**v0.7.1:** the army list has a fixed width (260px), so it no longer widens when no army is chosen (the right-hand card is hidden then).
+
 **Status (23 Dec 2026, v0.7.0): the Armies tab redesigned** at the user's request, like Foundry's journal list.
 - **Left:** every saved army (world setting `armies`), + Add Army, a search box, and per row the dnd5e item-row icons: pen (edit), bin (delete), expand/compress (a short summary under the row) and ⋮ (a Foundry ContextMenu: View, Edit, Use as our army, Use as the enemy, Duplicate, Delete; right-click opens it too). "Ours" / "Enemy" tags show the picks.
 - **Middle:** the chosen army, read-only (only what is filled in), or the edit form after the pen; changes save on every change. **Right:** its HP, Morale and d20 bonuses (`armyStats` in gm-window.js, worked out against an army of its own size, so outnumbering is left for the battle).
