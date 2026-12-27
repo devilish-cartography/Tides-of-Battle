@@ -16,6 +16,9 @@ Hooks.once("init", () => {
   game.settings.register(ID, "picks", { scope: "world", config: false, type: Object, default: {} });
   // Armies the GM has saved, kept in the world so they stay with the campaign.
   game.settings.register(ID, "armies", { scope: "world", config: false, type: Object, default: {} });
+  // Encounters the GM has made, and encounter sets (which encounters a battle draws from). See apps/encounter-store.js.
+  game.settings.register(ID, "encounters", { scope: "world", config: false, type: Object, default: {} });
+  game.settings.register(ID, "encounterSets", { scope: "world", config: false, type: Object, default: {} });
   // The battle being fought. Every client redraws when it changes; players' windows open when a new battle starts.
   let lastBattleId = null;
   game.settings.register(ID, "battle", {

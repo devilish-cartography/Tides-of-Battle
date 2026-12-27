@@ -6,6 +6,7 @@ import * as E from "../engine/index.js";
 import { SPECIALIST_IDS, SITUATION_GROUPS, OFFICER_ROWS, blankSide, exampleInput, toArmy, signed, savedArmies } from "./army-form.js";
 import { battleContext, BATTLE_ACTIONS } from "./battle-window.js";
 import { currentBattle } from "./battle-store.js";
+import { ENC_ACTIONS, encountersContext, encMenuItems, encFormChange, newEncState } from "./encounters-tab.js";
 
 const ID = "tides-of-battle";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -13,6 +14,8 @@ const t = (k, d) => (d ? game.i18n.format(`TIDES.${k}`, d) : game.i18n.localize(
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 
 /** The saved armies as stored: { id: { id, name, side } }, side in the form's shape. */
+const TAB_ICON = { battle: "fa-solid fa-khanda", armies: "fa-solid fa-chess-rook", encounters: "fa-solid fa-dice-d20" };
+
 const allArmies = () => foundry.utils.deepClone(game.settings.get(ID, "armies") ?? {});
 
 export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -29,6 +32,8 @@ export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       addArmy: GMWindow.#onAddArmy, addExample: GMWindow.#onAddExample,
       selectArmy: GMWindow.#onSelectArmy, editArmy: GMWindow.#onEditArmy, doneEditing: GMWindow.#onDoneEditing,
       deleteArmy: GMWindow.#onDeleteArmy, expandArmy: GMWindow.#onExpandArmy, armyMenu: GMWindow.#onArmyMenu,
+      // The Encounters tab (encounters-tab.js).
+      ...ENC_ACTIONS,
       // The battle buttons, each followed by a redraw of the Battle tab.
       ...Object.fromEntries(Object.entries(BATTLE_ACTIONS).map(([name, fn]) => [name, async function (...args) {
         await fn.apply(this, args);
@@ -41,6 +46,7 @@ export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     tabs: { template: `modules/${ID}/templates/gm-tabs.hbs` },
     battle: { template: `modules/${ID}/templates/battle.hbs`, scrollable: [""] },
     armies: { template: `modules/${ID}/templates/calculator-armies.hbs`, scrollable: [".tides-army-rows", ".tides-army-main"] },
+    encounters: { template: `modules/${ID}/templates/encounters.hbs`, scrollable: [".tides-army-rows", ".tides-army-main"] },
     results: { template: `modules/${ID}/templates/calculator-results.hbs`, scrollable: [""] }
   };
 
@@ -68,6 +74,8 @@ export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   editing = false;
   expanded = new Set();
   filterText = "";
+  /** The Encounters tab: list or sets, the chosen one, editing, open rows, search text. */
+  enc = newEncState();
   /** The ⋮ / right-click menu on the army rows. */
   #menu = null;
 
@@ -76,10 +84,11 @@ export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const ctx = { ...(await super._preparePartContext(partId, context, options)) };
     switch (partId) {
       case "tabs":
-        ctx.tabs = ["battle", "armies"].map(id => ({ id, label: t(`GM.Tab.${id}`), icon: id === "battle" ? "fa-solid fa-khanda" : "fa-solid fa-chess-rook", active: id === this.tab }));
+        ctx.tabs = ["battle", "armies", "encounters"].map(id => ({ id, label: t(`GM.Tab.${id}`), icon: TAB_ICON[id], active: id === this.tab }));
         break;
       case "battle": Object.assign(ctx, battleContext({ gm: true })); break;
       case "armies": Object.assign(ctx, this.#armiesContext()); break;
+      case "encounters": Object.assign(ctx, encountersContext(this)); break;
       case "results": {
         const army = this.#selectedArmy();
         ctx.result = army ? armyStats(army.side) : null;
@@ -100,7 +109,8 @@ export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   async _onFirstRender(context, options) {
     await super._onFirstRender?.(context, options);
     // Right-click on a row, or its ⋮ button, opens the same menu.
-    this.#menu = new foundry.applications.ux.ContextMenu(this.element, ".tides-army-row", this.#menuItems(), { jQuery: false, fixed: true });
+    this.#menu = new foundry.applications.ux.ContextMenu(this.element, ".tides-armies .tides-army-row", this.#menuItems(), { jQuery: false, fixed: true });
+    new foundry.applications.ux.ContextMenu(this.element, ".tides-encs .tides-army-row", encMenuItems(this), { jQuery: false, fixed: true });
   }
 
   _onRender(context, options) {
@@ -108,13 +118,35 @@ export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     this.showTab(this.tab);
     this.element.dataset.armyMode = this.#selectedArmy() ? (this.editing ? "edit" : "view") : "none";
     // The search box filters the rows as you type, without a redraw.
-    const filter = this.element.querySelector(".tides-army-filter");
+    const filter = this.element.querySelector(".tides-armies .tides-army-filter");
     if (filter && !filter.dataset.wired) {
       filter.dataset.wired = "1";
       filter.value = this.filterText;
       filter.addEventListener("input", () => { this.filterText = filter.value; this.#applyFilter(); });
     }
     this.#applyFilter();
+    // The Encounters tab's search box: hides rows that don't match, and group headings left with no rows.
+    const encFilter = this.element.querySelector(".tides-encs .tides-enc-filter");
+    const applyEnc = () => {
+      const q = this.enc.filter.trim().toLowerCase();
+      let heading = null, shown = 0;
+      const close = () => { if (heading) heading.hidden = !!q && !shown; };
+      this.element.querySelectorAll(".tides-encs .tides-army-rows > li").forEach(li => {
+        if (li.classList.contains("tides-enc-group")) { close(); heading = li; shown = 0; return; }
+        li.hidden = !!q && !(li.dataset.name ?? "").toLowerCase().includes(q);
+        if (!li.hidden) shown++;
+      });
+      close();
+    };
+    if (encFilter && !encFilter.dataset.wired) {
+      encFilter.dataset.wired = "1";
+      encFilter.value = this.enc.filter;
+      encFilter.addEventListener("input", () => { this.enc.filter = encFilter.value; applyEnc(); });
+    }
+    applyEnc();
+    // Keep the chosen encounter or set in view in the list (a new copy may land far down it).
+    // (After Foundry puts back the old scroll position, hence the frame's wait.)
+    if (options.parts?.includes("encounters")) requestAnimationFrame(() => this.element?.querySelector(".tides-encs .tides-army-row.active")?.scrollIntoView({ block: "nearest" }));
     // The Battle tab's setup: the battle's name follows the two armies chosen, until the GM types a name of their own.
     const nameBox = this.element.querySelector("[name=battleName]");
     if (nameBox && !nameBox.dataset.wired) {
@@ -132,7 +164,7 @@ export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #applyFilter() {
     const q = this.filterText.trim().toLowerCase();
-    this.element.querySelectorAll(".tides-army-row").forEach(row => {
+    this.element.querySelectorAll(".tides-armies .tides-army-row").forEach(row => {
       row.hidden = !!q && !(row.dataset.name ?? "").toLowerCase().includes(q);
     });
   }
@@ -312,6 +344,7 @@ export class GMWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Every change in the edit form is saved to the army straight away. */
   static async #onChange(event, form, formData) {
+    if (await encFormChange(this, event, formData)) return;
     if (!this.editing || !event?.target?.closest?.(".tides-army-form")) return;
     const all = allArmies();
     const entry = all[this.selected];

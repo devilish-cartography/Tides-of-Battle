@@ -8,6 +8,7 @@ import { toArmy, savedArmies } from "./army-form.js";
 import { currentBattle, saveBattle } from "./battle-store.js";
 import { rollClash, postClash, postNews, endText, encounterBlock, newsBlock } from "./clash-card.js";
 import { startSkirmish, skirmishLine } from "./skirmish.js";
+import { setList, battlePool } from "./encounter-store.js";
 
 const ID = "tides-of-battle";
 export const SOCKET = `module.${ID}`;
@@ -113,7 +114,7 @@ function encounterContext(b, gm) {
   const multi = parties.length > 1;
   const officers = b.sides.us.officers.filter(o => o.status === "ready").map(o => ({ id: o.id, name: o.name, bonus: o.bonus }));
   const encounters = E.activeEncounters(b).map(e => {
-    const def = E.ENCOUNTER_BY_ID[e.id];
+    const def = E.defOf(b, e.id);
     const party = b.parties.find(p => p.target === e.uid);
     const lines = [];
     if (party) lines.push(party.travel > 0 ? t("Enc.PartyComing", { name: party.name, n: party.travel }) : t("Enc.PartyHere", { name: party.name }));
@@ -122,11 +123,14 @@ function encounterContext(b, gm) {
     if (e.id === "T4" && e.ticks) lines.push(t("Enc.Burns", { n: e.ticks }));
     if (def.kind === "O" && !party) lines.push(def.window == null ? t("Enc.UntilTaken") : t("Enc.WindowEnds", { n: e.drawnRound + def.window - 1 }));
     if (e.id === "W5") lines.push(t("Enc.FallsOn", { name: b.sides[e.target].name }));
+    if (e.endRound != null && e.status !== "paused") lines.push(t("Enc.LastsUntil", { n: e.endRound }));
     const skirmishText = skirmishLine(e);
     if (skirmishText) lines.push(skirmishText);
     const canChoose = !!def.challenge && e.status !== "paused" && !(e.id === "W5" && e.target !== "us");
     return {
       uid: e.uid, id: e.id, name: def.name, text: def.text, kind: def.kind,
+      // What Success, Partial and Failure do (players see this too, so they know what is at stake).
+      outcomes: def.challenge ? ["success", "partial", "failure"].map(k => ({ key: k, label: t(`Enc.Outcome.${k}`), text: def.outcomes?.[k] || t("Enc.NoOutcomeText") })) : [],
       kindLabel: t(`Enc.Kind.${def.kind}`),
       meta: [def.distance != null ? E.DISTANCE_LABELS[def.distance] : null, def.challenge ? t(`Enc.Challenge.${def.challenge}`) : null].filter(Boolean).join(" · "),
       lines,
@@ -146,7 +150,7 @@ function encounterContext(b, gm) {
   if (gm) {
     out.officers = officers;
     out.autoDraw = b.autoDraw !== false;
-    out.addable = E.ENCOUNTERS.filter(d => E.isEligible(b, d)).map(d => ({ id: d.id, label: `${t(`Enc.Kind.${d.kind}`)}: ${d.name}` }));
+    out.addable = E.poolDefs(b).filter(d => E.isEligible(b, d)).map(d => ({ id: d.id, label: `${t(`Enc.Kind.${d.kind}`)}: ${d.name}` }));
   }
   return out;
 }
@@ -162,7 +166,9 @@ function setupContext() {
   const name = id => armies.find(a => a.id === id)?.name;
   return {
     name: name(us) && name(them) ? `${name(us)} vs ${name(them)}` : t("Battle.DefaultName"),
-    us: pick(us), them: pick(them), empty: armies.length < 2
+    us: pick(us), them: pick(them), empty: armies.length < 2,
+    // The encounter set to draw from: every built-in, or one of the GM's sets.
+    sets: [{ value: "", label: t("Sets.Default"), selected: !picks.encSet }, ...setList().map(s => ({ value: s.id, label: t("Sets.Option", { name: s.name, n: s.ids?.length ?? 0 }), selected: s.id === picks.encSet }))]
   };
 }
 
@@ -223,10 +229,12 @@ export const BATTLE_ACTIONS = {
     // Our army brings its own defences (and officers); the enemy's are not used.
     const us = toArmy(usSide, true);
     const them = toArmy(themSide, false);
-    await game.settings.set(ID, "picks", { us: usId, them: themId });
+    const encSet = el.querySelector("[name=encSet]")?.value ?? "";
+    await game.settings.set(ID, "picks", { ...(game.settings.get(ID, "picks") ?? {}), us: usId, them: themId, encSet });
     if (!E.headCount(us.troops) || !E.headCount(them.troops)) return ui.notifications.warn(t("Battle.NoTroops"));
     const name = (el.querySelector("[name=battleName]")?.value || "").trim() || t("Battle.DefaultName");
-    const b = E.createBattle({ name, us, them });
+    const b = E.createBattle({ name, us, them, ...battlePool(encSet) });
+    if (Array.isArray(b.pool) && !b.pool.length) return ui.notifications.warn(t("Sets.EmptyWarn"));
     Object.assign(b, battleSettings());
     b.id = foundry.utils.randomID();
     b.autoDraw = true;
@@ -319,7 +327,7 @@ export const BATTLE_ACTIONS = {
       if (!e) throw new Error(t("Enc.NoneEligible"));
       return e;
     });
-    if (res) await postNews(res.b, `${t("Card.Drawn")}<br>${encounterBlock(res.out)}`);
+    if (res) await postNews(res.b, `${t("Card.Drawn")}<br>${encounterBlock(res.out, res.b)}` + newsBlock(res.b, res.news) + endLine(res.b));
   },
 
   /** Put the encounter chosen in the list into play. */
@@ -327,7 +335,7 @@ export const BATTLE_ACTIONS = {
     const id = target.closest(".tides-enc-tools")?.querySelector("select[name=addEncounter]")?.value;
     if (!id) return ui.notifications.warn(t("Enc.PickOne"));
     const res = await change(b => E.addEncounter(b, id));
-    if (res) await postNews(res.b, `${t("Card.Drawn")}<br>${encounterBlock(res.out)}`);
+    if (res) await postNews(res.b, `${t("Card.Drawn")}<br>${encounterBlock(res.out, res.b)}` + newsBlock(res.b, res.news) + endLine(res.b));
   },
 
   /** The GM sends a group of the party (for when players tell the GM rather than click). */
@@ -488,7 +496,13 @@ export async function resolveOutcome(uid, outcome) {
   });
   // The news line ("the commander is slain") says what happened; the suffix is only a fallback.
   const how = opts.choice && !res?.news?.some(n => n.type === "commander") ? ` (${t(`Enc.Done.${opts.choice}`)})` : "";
-  if (res) await postNews(res.b, t("Card.Outcome", { name: esc(e0.name), outcome: t(`Enc.Outcome.${outcome}`) + how }) + newsBlock(res.b, res.news) + endLine(res.b));
+  if (!res) return;
+  // What this result does, in words (the same text as on the encounter card).
+  const def = E.defOf(res.b, e0.id);
+  const said = (opts.choice && def.outcomes?.[opts.choice]) || def.outcomes?.[outcome] || "";
+  const color = { success: "#2e6b2e", partial: "#8a6a12", failure: "#7a1f12" }[outcome];
+  const what = said ? `<p class="tides-card-outcome-text" style="margin:2px 0 0;padding:1px 6px;border-left:4px solid ${color};font-style:italic;">${esc(said)}</p>` : "";
+  await postNews(res.b, t("Card.Outcome", { name: esc(e0.name), outcome: t(`Enc.Outcome.${outcome}`) + how }) + what + newsBlock(res.b, res.news) + endLine(res.b));
 }
 
 // ---------------------------------------------------------------- the players' view

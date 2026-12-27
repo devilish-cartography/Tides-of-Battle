@@ -1,0 +1,202 @@
+<section class="tides-encs">
+  {{!-- The list: every encounter (built-in and the GM's own), or the encounter sets. Rows work like the army list. --}}
+  <aside class="tides-army-list">
+    <div class="tides-enc-switch" role="tablist">
+      <button type="button" class="tides-enc-switch-btn {{#if showSets}}{{else}}active{{/if}}" data-action="encView" data-view="list"><i class="fa-solid fa-dice-d20"></i> {{localize "TIDES.Encs.ListTab"}}</button>
+      <button type="button" class="tides-enc-switch-btn {{#if showSets}}active{{/if}}" data-action="encView" data-view="sets"><i class="fa-solid fa-layer-group"></i> {{localize "TIDES.Sets.Tab"}}</button>
+    </div>
+    {{#if showSets}}
+    <button type="button" class="tides-button tides-add-army" data-action="addSet"><i class="fa-solid fa-plus"></i> {{localize "TIDES.Sets.Add"}}</button>
+    {{else}}
+    <button type="button" class="tides-button tides-add-army" data-action="addEncounter"><i class="fa-solid fa-plus"></i> {{localize "TIDES.Encs.Add"}}</button>
+    {{/if}}
+    <input type="search" class="tides-army-filter tides-enc-filter" placeholder="{{localize "TIDES.Encs.Search"}}" aria-label="{{localize "TIDES.Encs.Search"}}">
+    <ol class="tides-army-rows">
+      {{#each rows as |r|}}
+      {{#if r.heading}}
+      <li class="tides-enc-group">{{r.heading}}</li>
+      {{else}}
+      <li class="tides-army-row {{#if r.selected}}active{{/if}}" data-enc-id="{{r.id}}" data-name="{{r.name}}" data-action="selectEnc">
+        <div class="tides-army-line">
+          <i class="tides-army-icon fa-solid {{r.icon}} tides-enc-icon-{{r.kind}}"></i>
+          <div class="tides-army-text">
+            <span class="tides-army-name">{{r.name}}</span>
+            <span class="tides-army-subline"><span class="tides-army-sub">{{r.sub}}</span>{{#if r.canEdit}}{{#unless r.isSetRow}}<span class="tides-army-tag tides-tag-mine" data-tooltip="{{localize "TIDES.Encs.MineHint"}}">{{localize "TIDES.Encs.Mine"}}</span>{{/unless}}{{/if}}{{#if r.isPicked}}<span class="tides-army-tag tides-tag-us" data-tooltip="{{localize "TIDES.Sets.PickedHint"}}">{{localize "TIDES.Sets.Next"}}</span>{{/if}}</span>
+          </div>
+          <div class="tides-army-controls">
+            {{#if r.canEdit}}
+            <button type="button" class="tides-army-control" data-action="editEnc" data-tooltip="{{localize "TIDES.Armies.Edit"}}" aria-label="{{localize "TIDES.Armies.Edit"}}"><i class="fa-solid fa-pen-to-square" inert></i></button>
+            <button type="button" class="tides-army-control" data-action="deleteEnc" data-tooltip="{{localize "TIDES.Armies.Delete"}}" aria-label="{{localize "TIDES.Armies.Delete"}}"><i class="fa-solid fa-trash" inert></i></button>
+            {{else}}
+            <button type="button" class="tides-army-control" data-action="duplicateEnc" data-tooltip="{{localize "TIDES.Encs.DuplicateHint"}}" aria-label="{{localize "TIDES.Armies.Duplicate"}}"><i class="fa-solid fa-copy" inert></i></button>
+            <span class="tides-army-control tides-locked" data-tooltip="{{localize "TIDES.Encs.BuiltInHint"}}"><i class="fa-solid fa-lock" inert></i></span>
+            {{/if}}
+            <button type="button" class="tides-army-control" data-action="expandEnc" data-tooltip="{{localize "TIDES.Armies.Details"}}" aria-label="{{localize "TIDES.Armies.Details"}}"><i class="fa-solid {{#if r.expanded}}fa-compress{{else}}fa-expand{{/if}}" inert></i></button>
+            <button type="button" class="tides-army-control" data-action="encMenu" data-tooltip="{{localize "TIDES.Armies.More"}}" aria-label="{{localize "TIDES.Armies.More"}}"><i class="fa-solid fa-ellipsis-vertical" inert></i></button>
+          </div>
+        </div>
+        {{#if r.expanded}}<div class="tides-army-summary tides-enc-summary">{{r.summary}}</div>{{/if}}
+      </li>
+      {{/if}}
+      {{/each}}
+    </ol>
+    {{#if empty}}<p class="tides-note">{{#if showSets}}{{localize "TIDES.Sets.Empty"}}{{else}}{{localize "TIDES.Encs.Empty"}}{{/if}}</p>{{/if}}
+  </aside>
+
+  <div class="tides-army-main">
+    {{#if enc}}
+    <header class="tides-army-head">
+      <h3 class="tides-army-title">{{enc.name}}</h3>
+      {{#if enc.builtIn}}
+      <button type="button" class="tides-button tides-small" data-action="duplicateEnc" data-tooltip="{{localize "TIDES.Encs.DuplicateHint"}}"><i class="fa-solid fa-copy"></i> {{localize "TIDES.Armies.Duplicate"}}</button>
+      {{else if editing}}
+      <button type="button" class="tides-button tides-small" data-action="doneEnc"><i class="fa-solid fa-check"></i> {{localize "TIDES.Armies.Done"}}</button>
+      {{else}}
+      <button type="button" class="tides-button tides-small" data-action="editEnc"><i class="fa-solid fa-pen-to-square"></i> {{localize "TIDES.Armies.Edit"}}</button>
+      {{/if}}
+    </header>
+
+    {{#if editing}}
+    {{#with form as |f|}}
+    <div class="tides-enc-form">
+      <p class="tides-note">{{localize "TIDES.Encs.EditIntro"}}</p>
+      <section class="tides-region tides-region-army">
+        <h3 class="tides-region-title"><i class="fa-solid fa-dice-d20"></i> {{localize "TIDES.Encs.RegionWhat"}}</h3>
+        <div class="tides-row"><label>{{localize "TIDES.Calculator.Name"}}</label><input type="text" name="enc.name" value="{{f.d.name}}"></div>
+        <div class="tides-row"><label>{{localize "TIDES.Encs.Kind"}}</label>
+          <select name="enc.kind">{{#each f.kinds as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}</select></div>
+        <div class="tides-row"><label>{{localize "TIDES.Encs.Tag"}} <i class="fa-solid fa-circle-info" data-tooltip="{{localize "TIDES.Encs.TagHint"}}"></i></label>
+          <select name="enc.tag">{{#each f.tags as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}</select></div>
+        <div class="tides-row"><label>{{localize "TIDES.Encs.Challenge"}} <i class="fa-solid fa-circle-info" data-tooltip="{{localize "TIDES.Encs.ChallengeHint"}}"></i></label>
+          <select name="enc.challenge">{{#each f.challenges as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}</select></div>
+        {{#if f.d.challenge}}
+        <div class="tides-row"><label>{{localize "TIDES.Encs.Distance"}} <i class="fa-solid fa-circle-info" data-tooltip="{{localize "TIDES.Encs.DistanceHint"}}"></i></label>
+          <select name="enc.distance">{{#each f.distances as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}</select></div>
+        <label class="tides-check"><input type="checkbox" name="enc.detachable" {{#if f.d.detachable}}checked{{/if}}> {{localize "TIDES.Encs.Detachable"}}</label>
+        {{/if}}
+        <label class="tides-enc-textlabel">{{localize "TIDES.Encs.Text"}}</label>
+        <textarea name="enc.text" rows="3" placeholder="{{localize "TIDES.Encs.TextPlaceholder"}}">{{f.d.text}}</textarea>
+      </section>
+
+      <section class="tides-region tides-region-time">
+        <h3 class="tides-region-title"><i class="fa-solid fa-hourglass-half"></i> {{localize "TIDES.Encs.RegionTime"}}</h3>
+        <div class="tides-grid">
+          {{#if f.isOpp}}
+          <label>{{localize "TIDES.Encs.Window"}} <i class="fa-solid fa-circle-info" data-tooltip="{{localize "TIDES.Encs.WindowHint"}}"></i></label>
+          <input type="number" min="0" step="1" name="enc.window" value="{{f.d.window}}" placeholder="—">
+          {{/if}}
+          <label>{{localize "TIDES.Encs.Timer"}} <i class="fa-solid fa-circle-info" data-tooltip="{{localize "TIDES.Encs.TimerHint"}}"></i></label>
+          <input type="number" min="0" step="1" name="enc.timer" value="{{f.d.timer}}" placeholder="—">
+          <label>{{localize "TIDES.Encs.Duration"}} <i class="fa-solid fa-circle-info" data-tooltip="{{localize "TIDES.Encs.DurationHint"}}"></i></label>
+          <input type="number" min="0" step="1" name="enc.duration" value="{{f.d.duration}}" placeholder="—">
+        </div>
+      </section>
+
+      <section class="tides-region tides-region-hp">
+        <h3 class="tides-region-title"><i class="fa-solid fa-scale-unbalanced"></i> {{localize "TIDES.Encs.RegionEffects"}}</h3>
+        <p class="tides-note">{{localize "TIDES.Encs.EffectsIntro"}}</p>
+        <div class="tides-fx-table">
+          <span></span>{{#each f.fxCols as |c|}}<span class="tides-fx-col">{{c}}</span>{{/each}}
+          {{#each f.fxRows as |row|}}
+          <label data-tooltip="{{row.hint}}">{{row.label}}</label>
+          {{#each row.cells as |c|}}<input type="number" step="1" name="{{c.name}}" value="{{c.value}}" aria-label="{{row.label}}: {{c.col}}">{{/each}}
+          {{/each}}
+        </div>
+      </section>
+
+      {{#if f.d.challenge}}
+      <section class="tides-region tides-region-morale">
+        <h3 class="tides-region-title"><i class="fa-solid fa-flag-checkered"></i> {{localize "TIDES.Encs.RegionResults"}}</h3>
+        <p class="tides-note">{{localize "TIDES.Encs.ResultsIntro"}}</p>
+        {{#each f.results as |r|}}
+        <div class="tides-enc-result tides-out-{{r.key}}">
+          <label class="tides-enc-textlabel"><b>{{r.label}}</b></label>
+          <input type="text" name="enc.outcomes.{{r.key}}" value="{{r.text}}" placeholder="{{localize "TIDES.Encs.ResultPlaceholder"}}">
+          <div class="tides-fx-table tides-fx-one">
+            {{#each r.cells as |c|}}<span class="tides-fx-col">{{c.col}}</span>{{/each}}
+            {{#each r.cells as |c|}}<input type="number" step="1" name="{{c.name}}" value="{{c.value}}" aria-label="{{r.label}}: {{c.col}}">{{/each}}
+          </div>
+        </div>
+        {{/each}}
+      </section>
+      {{/if}}
+    </div>
+    {{/with}}
+
+    {{else}}
+    {{#with sheet as |v|}}
+    <div class="tides-army-sheet tides-enc-sheet">
+      <section class="tides-region tides-region-army">
+        <h3 class="tides-region-title"><i class="fa-solid fa-dice-d20"></i> {{localize "TIDES.Encs.RegionWhat"}}</h3>
+        <p class="tides-army-kind">{{v.meta}}</p>
+        {{#if v.text}}<p>{{v.text}}</p>{{/if}}
+        {{#if v.builtIn}}<p class="tides-note"><i class="fa-solid fa-lock"></i> {{localize "TIDES.Encs.BuiltInNote"}}</p>{{/if}}
+      </section>
+      {{#if v.timing.length}}
+      <section class="tides-region tides-region-time">
+        <h3 class="tides-region-title"><i class="fa-solid fa-hourglass-half"></i> {{localize "TIDES.Encs.RegionTime"}}</h3>
+        <ul class="tides-sheet-list">{{#each v.timing as |x|}}<li>{{x}}</li>{{/each}}</ul>
+      </section>
+      {{/if}}
+      {{#if v.effects.length}}
+      <section class="tides-region tides-region-hp">
+        <h3 class="tides-region-title"><i class="fa-solid fa-scale-unbalanced"></i> {{localize "TIDES.Encs.RegionEffects"}}</h3>
+        <ul class="tides-parts">{{#each v.effects as |x|}}<li><span>{{x.label}}</span><b>{{x.value}}</b></li>{{/each}}</ul>
+      </section>
+      {{/if}}
+      {{#if v.results.length}}
+      <section class="tides-region tides-region-morale">
+        <h3 class="tides-region-title"><i class="fa-solid fa-flag-checkered"></i> {{localize "TIDES.Encs.RegionResults"}}</h3>
+        <ul class="tides-enc-outcomes">{{#each v.results as |r|}}<li class="tides-out-{{r.key}}"><b>{{r.label}}:</b> {{#if r.text}}{{r.text}}{{#if r.fx}} <span class="tides-fx-words">({{r.fx}})</span>{{/if}}{{else}}{{r.fx}}{{/if}}</li>{{/each}}</ul>
+      </section>
+      {{/if}}
+      {{#if v.inSets.length}}<p class="tides-note">{{localize "TIDES.Encs.InSets"}} {{#each v.inSets as |s|}}{{s}}{{#unless @last}}, {{/unless}}{{/each}}</p>{{/if}}
+    </div>
+    {{/with}}
+    {{/if}}
+
+    {{else if set}}
+    <header class="tides-army-head">
+      <h3 class="tides-army-title">{{set.name}}</h3>
+      {{#if editing}}
+      <button type="button" class="tides-button tides-small" data-action="doneEnc"><i class="fa-solid fa-check"></i> {{localize "TIDES.Armies.Done"}}</button>
+      {{else}}
+      <button type="button" class="tides-button tides-small" data-action="useSet" data-tooltip="{{localize "TIDES.Sets.UseHint"}}"><i class="fa-solid fa-flag"></i> {{localize "TIDES.Sets.Use"}}</button>
+      <button type="button" class="tides-button tides-small" data-action="editEnc"><i class="fa-solid fa-pen-to-square"></i> {{localize "TIDES.Armies.Edit"}}</button>
+      {{/if}}
+    </header>
+    <div class="tides-set-form">
+      {{#if editing}}
+      <div class="tides-row"><label>{{localize "TIDES.Calculator.Name"}}</label><input type="text" name="set.name" value="{{set.name}}"></div>
+      <p class="tides-note">{{localize "TIDES.Sets.EditIntro"}}</p>
+      <div class="tides-set-quick">
+        <button type="button" class="tides-button tides-small" data-action="setAll" data-which="builtin">{{localize "TIDES.Sets.AllBuiltIn"}}</button>
+        <button type="button" class="tides-button tides-small" data-action="setAll" data-which="custom">{{localize "TIDES.Sets.AllCustom"}}</button>
+        <button type="button" class="tides-button tides-small" data-action="setAll" data-which="none">{{localize "TIDES.Sets.None"}}</button>
+      </div>
+      {{/if}}
+      <p class="tides-set-count">{{set.countText}}</p>
+      {{#each set.groups as |g|}}
+      <section class="tides-region tides-region-kind-{{g.kind}}">
+        <h3 class="tides-region-title"><i class="fa-solid {{g.icon}}"></i> {{g.label}} <span class="tides-set-n">{{g.n}}</span></h3>
+        {{#if ../editing}}
+        <div class="tides-checks">
+          {{#each g.items as |i|}}
+          <label class="tides-check" data-tooltip="{{i.text}}"><input type="checkbox" name="set.ids.{{i.id}}" {{#if i.checked}}checked{{/if}}> {{i.name}}{{#if i.note}} <span class="tides-fx-words">({{i.note}})</span>{{/if}}</label>
+          {{/each}}
+        </div>
+        {{else}}
+        <ul class="tides-sheet-list">{{#each g.items as |i|}}<li data-tooltip="{{i.text}}">{{i.name}}{{#if i.note}} <span class="tides-fx-words">({{i.note}})</span>{{/if}}</li>{{else}}<li class="tides-none">{{localize "TIDES.Sets.NoneOfKind"}}</li>{{/each}}</ul>
+        {{/if}}
+      </section>
+      {{/each}}
+    </div>
+
+    {{else}}
+    <div class="tides-army-placeholder">
+      <i class="fa-solid {{#if showSets}}fa-layer-group{{else}}fa-dice-d20{{/if}}"></i>
+      <p>{{#if showSets}}{{localize "TIDES.Sets.Placeholder"}}{{else}}{{localize "TIDES.Encs.Placeholder"}}{{/if}}</p>
+    </div>
+    {{/if}}
+  </div>
+</section>

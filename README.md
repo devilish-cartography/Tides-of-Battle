@@ -29,7 +29,7 @@ Click **Token Controls** in the left toolbar (the person icon at the top). Tides
 
 | Button | Who | What it opens |
 |---|---|---|
-| **Rook** (chess castle) | GM only | **Tides of Battle (GM)**, with two tabs. **Battle** is where you start the battle, press **Clash!**, bring in reinforcements and adjust. **Armies** is where you describe and save armies. |
+| **Rook** (chess castle) | GM only | **Tides of Battle (GM)**, with three tabs. **Battle** is where you start the battle, press **Clash!**, bring in reinforcements and adjust. **Armies** is where you describe and save armies. **Encounters** is where you make your own encounters and group them into encounter sets. |
 | **Shield** | Everyone | **The players' view**, read-only. Players see their own army in numbers and the enemy only in words. When the GM opens it, it shows exactly what players see. |
 
 ![The rook and shield buttons in the Token Controls](docs/images/toolbar.png)
@@ -108,7 +108,8 @@ Open the rook's **Battle** tab.
 **Starting a battle (GM):**
 1. Give the battle a name.
 2. Choose **Our army** and **The enemy** from your armies. The armies picked with **Use as our army** / **Use as the enemy** are chosen already, and the battle's name follows your choices until you type your own. Our army brings its own defences and officers.
-3. Click **Start the battle**. The players' view opens on every player's screen.
+3. Choose **Encounters**: *All built-in encounters*, or one of your encounter sets (see "Your own encounters" below). The set picked with **Use for next battle** is chosen already.
+4. Click **Start the battle**. The players' view opens on every player's screen.
 
 ![The Battle tab: Clash!, reinforcements, a commander falling, and an encounter's buttons](docs/images/battle.png)
 
@@ -142,6 +143,7 @@ After each **Clash!**, an encounter is drawn: a **Threat**, an **Opportunity** o
 - how far away it is (*Close*, *Across the field* or *Behind enemy lines*);
 - the kind of challenge (a fight, a skill challenge or a single check);
 - how long is left: when a Threat strikes, or by when the party must set out for an Opportunity.
+- what **Success**, **Partial** and **Failure** each do, so players know what's at stake before they choose.
 
 **Players** choose what the party goes after. In the shield window, they click **Go after this** on an encounter. The party sets out at once, and the chat says when they'll arrive. They can change their mind, but the time already spent is lost. The window also has a short **How this works** for them.
 
@@ -150,7 +152,7 @@ After each **Clash!**, an encounter is drawn: a **Threat**, an **Opportunity** o
 **The GM** (rook window, Battle tab):
 - **Go after this:** the same as the players' button, for when they tell you instead of clicking.
 - **Shortcut:** you approved a check, a spell or horses, so the party arrives 1 round sooner.
-- **Success / Partial / Failure:** play the encounter out (a fight, a skill challenge or a check), then mark how it went. The effect is applied, and the outcome goes to chat.
+- **Success / Partial / Failure:** play the encounter out (a fight, a skill challenge or a check), then mark how it went. The effect is applied, and the chat card names the result and says what it does (for example *Supply wagons: Success. Burned: the enemy -2 Morale.*).
   - **Enemy commander spotted:** a Success asks whether to slay or capture them.
   - **Reinforcements sighted:** asks how much HP arrives.
 - **Send detachment:** an officer (set under *Officers* when editing the army) leads soldiers against an encounter the party isn't handling. It rolls d20 + Officer bonus against DC 14 (you can change it in the settings):
@@ -167,7 +169,31 @@ After each **Clash!**, an encounter is drawn: a **Threat**, an **Opportunity** o
 2. The party chooses, travels and plays things out.
 3. The next **Clash!** ends the round: ongoing Threats hit, timers and windows run out, and the party moves 1 round closer. Then it plays the next round.
 
-### 7. Undead hordes and fallen leaders
+### 7. Your own encounters (Encounters tab)
+
+The rook's **Encounters** tab works like the Armies tab. Use it to make encounters that fit the battle you're planning, and to group them into **encounter sets** (for example *Hill fort siege* or *Undead raid*). The switch at the top of the list chooses between **Encounters** and **Sets**.
+
+**Encounters:**
+- The list holds the 27 built-in encounters (with a lock) and your own (tagged **Yours**), grouped into Threats, Opportunities and Twists. Click one to read it. The ⋮ menu (or a right-click) also offers **Add to a set…** and **Duplicate**.
+- **Built-in encounters can't be changed:** some have special rules (the Fallen Rise, capturing the commander, losing the gate). Press **Duplicate** to get your own copy to edit. Its plain effects come with it; its special rules don't.
+- **+ Add Encounter** starts a new one, opened for editing. Every change is saved straight away:
+
+| Part | What you set |
+|---|---|
+| **The encounter** | Name, kind (Threat, Opportunity or Twist), when it can come up (any battle, only against a living or undead enemy, or only in a siege), the party's challenge (a fight, a skill challenge, a single check, or *Nothing to take on* for something that just happens), distance, whether an officer's detachment can take it on, and the text players read. |
+| **Timing** | How many rounds an Opportunity stays open, a timer (it strikes after that many rounds unless dealt with), and how long it lasts on its own. Leave a box empty for none. |
+| **Effects** | Changes to Our HP, Our Morale, Enemy HP and Enemy Morale: **when it comes up**, **every round** until it's dealt with, a **d20 bonus** to that army's contest rolls while it's on the field, and **when it strikes** (with a timer). -1 is a loss, +2 a gain. |
+| **Results** | For **Success**, **Partial** and **Failure**: a few words (shown on the encounter card and in chat) and the changes to each army. Success and Partial end the encounter; Failure applies its numbers and leaves it on the field. |
+
+**Sets:**
+- **+ Add Set**, then tick the encounters it uses: built-in, your own, or both. **All built-in**, **All of mine** and **None** tick many at once.
+- **Use for next battle** picks the set on the Battle tab. You can still choose another set (or *All built-in encounters*) when you start.
+- Each round's encounter is drawn from the set, and only from those that fit the battle (a siege encounter needs walls, for example). **Add** on the Battle tab also lists only the set's encounters.
+- A battle keeps its own copy of the set's encounters when it starts, so editing an encounter later doesn't change a battle you're already fighting.
+
+Encounters and sets are saved in your world, like armies. Deleting one of your encounters also takes it out of every set.
+
+### 8. Undead hordes and fallen leaders
 
 Set an enemy's **Type** to **Undead horde** on the Armies tab and enter how many **Necromancers** lead it. The horde splits evenly between them.
 
@@ -196,7 +222,7 @@ Set an enemy's **Type** to **Undead horde** on the Armies tab and enter how many
 
 ![An undead horde's card: Necromancer slain, the rising preview, and The fallen rise](docs/images/undead.png)
 
-### 8. Skirmishes in the combat tracker
+### 9. Skirmishes in the combat tracker
 
 A **Fight** encounter can be played as a normal Foundry combat. Once the party has arrived, its card shows **Start skirmish**. It opens a small window where you choose who fights:
 - the tokens you've selected on the scene (select them before clicking);
@@ -213,7 +239,7 @@ The questions go to the GM who started the skirmish. If they've left, they go to
 
 ![The Start a skirmish window](docs/images/skirmish.png)
 
-### 9. Settings
+### 10. Settings
 
 **Game Settings → Configure Settings → Tides of Battle** (GM only):
 
@@ -228,7 +254,7 @@ The **How to** button at the top right of the GM window opens this guide.
 
 ![The Tides of Battle settings](docs/images/settings.png)
 
-### 10. Use it from a macro (optional)
+### 11. Use it from a macro (optional)
 
 ```js
 game.modules.get("tides-of-battle").api.openGM("battle");   // or "armies"
@@ -238,7 +264,13 @@ game.modules.get("tides-of-battle").api.armies.list();
 game.modules.get("tides-of-battle").api.armies.get("Lord Aldric's Knights");
 ```
 
-## What's in this version (0.7.3)
+## What's in this version (0.8.0)
+
+- **Your own encounters and encounter sets** (the new **Encounters** tab): make encounters with your own effects and results, duplicate a built-in to start from it, and group encounters into sets for different kinds of battle. Pick a set when you start a battle, and its encounters are the only ones drawn.
+- **Every encounter shows what Success, Partial and Failure do**, on its card in both windows, so players know what's at stake.
+- **The outcome chat card says what the result does**, for example *Supply wagons: Success. Burned: the enemy -2 Morale.*
+
+### 0.7.3
 
 - **The army is grouped by what each modifier changes:** *The army* (type, troops, commander, officers, defending), then **HP** (red) and **Morale** (gold). Each option says what it adds, for example *Gatehouse / towers (HP contest +1, Morale contest +1)*.
 - The numbers on the right now show an undead army's Morale contest bonus too.

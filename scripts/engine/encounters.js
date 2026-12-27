@@ -69,7 +69,84 @@ export const ENCOUNTERS = [
     text: "A cleric or paladin, skill challenge. Success: no rising for the rest of the battle." }
 ];
 
+/**
+ * What each result does, shown on the encounter card and in chat when the GM picks it.
+ * Only encounters the party can take on (with a challenge) have them. Partial = half the effect, or the danger held off for a while.
+ */
+export const OUTCOMES = {
+  T1: { success: "The brute is killed: the HP loss stops.", partial: "Driven back: no HP loss for 2 rounds, then it returns.", failure: "It keeps smashing: us -1 HP every round." },
+  T2: { success: "The gate is retaken: the bonus is back.", partial: "Held for now: the bonus is back for 2 rounds, then the gate is lost again.", failure: "The gate stays breached: the bonus stays lost." },
+  T3: { success: "The mine is collapsed: the wall is safe.", partial: "Slowed: the wall falls 2 rounds later.", failure: "They keep digging: when the timer runs out, the wall bonus is lost for good." },
+  T4: { success: "The fire is out: no more Morale loss.", partial: "Partly controlled: it burns 1 round less.", failure: "It keeps burning: us -1 Morale a round." },
+  T5: { success: "The ridge is cleared: the enemy's +2 ends.", partial: "Driven off for 2 rounds, then they're back.", failure: "The enemy keeps +2 on the HP contest." },
+  T6: { success: "Intercepted: the enemy's +2 ends.", partial: "Held off for 2 rounds, then they're back.", failure: "The enemy keeps +2 on every HP contest." },
+  T7: { success: "The banner is recovered: no loss.", partial: "Fought over: 2 more rounds to recover it.", failure: "If it isn't recovered in time: us -2 Morale and the standard's +1 is lost." },
+  T8: { success: "The assassins are slain: the commander is safe.", partial: "Held off: they strike 2 rounds later.", failure: "If they aren't stopped in time, our commander is slain: us -2 Morale, the enemy +1, and the Charisma bonus is lost." },
+  T9: { success: "Rescued: us +1 Morale.", partial: "Some are saved: no Morale change.", failure: "Still trapped: if they're left 2 rounds, us -1 Morale." },
+  O1: { slay: "Slain: the enemy -2 Morale, us +1.", capture: "Captured: the enemy -1 Morale, and a prisoner for later.",
+        success: "Slain: the enemy -2 Morale, us +1. Or captured: the enemy -1 Morale, and a prisoner.", partial: "Wounded and driven back: the enemy -1 Morale.", failure: "No result. The chance stays open while the window lasts." },
+  O2: { success: "Destroyed: the enemy loses its siege bonus, and the gate and sapper threats can't come up.", partial: "Damaged: out of action for 3 rounds.", failure: "Still standing: try again." },
+  O3: { success: "Burned: the enemy -2 Morale.", partial: "Partly burned: the enemy -1 Morale.", failure: "Still guarded: try again." },
+  O4: { success: "The enemy -2 HP (-4 if they are undead).", partial: "The enemy -1 HP (-2 if they are undead).", failure: "No damage, and the gap may close." },
+  O5: { success: "Us +1 Morale, and +2 on the next HP contest.", partial: "Us +1 on the next HP contest.", failure: "The troops don't answer the call." },
+  O6: { success: "All the reinforcements arrive: us +HP (default 3).", partial: "Half of them arrive.", failure: "Not escorted in yet." },
+  O7: { success: "Our champion wins: the enemy -2 Morale, us +1.", partial: "A hard-fought draw: the enemy -1 Morale.", failure: "Our champion loses: us -2 Morale." },
+  W5: { success: "Dealt with: the HP loss stops.", partial: "Driven off for 2 rounds, then it returns.", failure: "It keeps attacking: -1 HP a round." },
+  U1: { success: "Stopped: no rising this time.", partial: "Delayed 2 rounds.", failure: "When the timer runs out, the fallen rise." },
+  U2: { success: "Slain: the horde loses that necromancer's share of its HP, us +1 Morale.", partial: "Wounded: the horde loses half that share.", failure: "The necromancer is still hidden in the horde." },
+  U3: { success: "Destroyed: the HP loss stops.", partial: "Driven back for 2 rounds, then it returns.", failure: "Us -2 HP every round." },
+  U4: { success: "Silenced: the Morale loss stops.", partial: "Quiet for 2 rounds, then it wails again.", failure: "Us -1 Morale a round." },
+  U5: { success: "The ritual is broken.", partial: "Delayed 2 rounds.", failure: "When the timer runs out, a full Fallen Rise." },
+  U6: { success: "No rising for the rest of the battle.", partial: "No rising for 3 rounds.", failure: "Not consecrated: try again." }
+};
+for (const e of ENCOUNTERS) if (OUTCOMES[e.id]) e.outcomes = OUTCOMES[e.id];
+
 export const ENCOUNTER_BY_ID = Object.fromEntries(ENCOUNTERS.map(e => [e.id, e]));
+
+/*
+ * Custom encounters, made by the GM in the Encounters tab. Same fields as the built-ins, plus plain effects,
+ * each { usHP, usMorale, themHP, themMorale }:
+ *   now      when it comes up            ongoing  every round until it's dealt with
+ *   rollMod  bonus to that side's d20 contests until it's dealt with (usHP = our HP contest, and so on)
+ *   strike   when its timer runs out     results  { success, partial, failure } when the GM picks a result
+ * duration: rounds it lasts on its own (null = until dealt with; with no challenge, timer or duration it's over at once).
+ * Success and Partial end it; Failure applies its effects and leaves it on the board (a Threat goes on, an Opportunity stays open).
+ */
+export const EFFECT_KEYS = ["usHP", "usMorale", "themHP", "themMorale"];
+const STATS = { usHP: ["us", "hp"], usMorale: ["us", "morale"], themHP: ["them", "hp"], themMorale: ["them", "morale"] };
+export const effectTarget = key => STATS[key];
+export const hasEffects = fx => !!fx && EFFECT_KEYS.some(k => Number(fx[k]));
+
+/** A custom encounter with every field filled in (the GM's form may leave some out). */
+export function normalizeCustom(d = {}) {
+  const fx = o => Object.fromEntries(EFFECT_KEYS.map(k => [k, Math.trunc(Number(o?.[k]) || 0)]));
+  const kind = ["T", "O", "W"].includes(d.kind) ? d.kind : "T";
+  const num = (v, min) => (v === "" || v == null || !Number.isFinite(Number(v)) || Number(v) <= 0 ? null : Math.max(min, Math.trunc(Number(v))));
+  const challenge = ["fight", "skill", "check"].includes(d.challenge) ? d.challenge : null;
+  return {
+    id: d.id, custom: true,
+    name: String(d.name ?? "").trim() || "New encounter",
+    kind,
+    tag: ["any", "living", "undead", "siege"].includes(d.tag) ? d.tag : "any",
+    distance: d.distance === "" || d.distance == null ? null : Math.max(0, Math.min(2, Math.trunc(Number(d.distance)) || 0)),
+    challenge,
+    detachable: !!d.detachable && !!challenge,
+    window: kind === "O" ? num(d.window, 1) : null,
+    timer: num(d.timer, 1),
+    duration: num(d.duration, 1),
+    text: String(d.text ?? ""),
+    now: fx(d.now), ongoing: fx(d.ongoing), rollMod: fx(d.rollMod), strike: fx(d.strike),
+    // Kept even with no challenge, so switching the challenge off and on again loses nothing.
+    outcomes: { success: String(d.outcomes?.success ?? ""), partial: String(d.outcomes?.partial ?? ""), failure: String(d.outcomes?.failure ?? "") },
+    results: { success: fx(d.results?.success), partial: fx(d.results?.partial), failure: fx(d.results?.failure) }
+  };
+}
+
+/** An encounter's rules in this battle: a built-in, or one of the battle's own custom encounters. */
+export const defOf = (b, id) => b?.customDefs?.[id] ?? ENCOUNTER_BY_ID[id];
+
+/** The encounters this battle draws from: its encounter set, or every built-in. */
+export const poolDefs = b => (Array.isArray(b?.pool) ? b.pool.map(id => defOf(b, id)).filter(Boolean) : ENCOUNTERS);
 
 /** Starting weights by kind (percent). Within a kind every encounter is equally likely unless it has its own weight. */
 export const KIND_WEIGHTS = { T: 45, O: 35, W: 20 };

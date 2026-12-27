@@ -24,8 +24,8 @@ export async function rollClash(b) {
 }
 
 /** One encounter as a short chat block: name, kind, distance, challenge and what it does. */
-export function encounterBlock(e) {
-  const def = E.ENCOUNTER_BY_ID[e.id];
+export function encounterBlock(e, b) {
+  const def = E.defOf(b, e.id);
   const bits = [game.i18n.localize(`TIDES.Enc.Kind.${def.kind}`)];
   if (def.distance != null) bits.push(E.DISTANCE_LABELS[def.distance]);
   if (def.challenge) bits.push(game.i18n.localize(`TIDES.Enc.Challenge.${def.challenge}`));
@@ -58,6 +58,12 @@ export function newsLines(b, items = []) {
       case "holy": lines.push(n.until ? loc("HolyUntil", { n: n.until }) : loc("Holy")); break;
       case "expired": lines.push(loc("Expired", { name: esc(n.name) })); break;
       case "arrive": lines.push(loc("Arrives", { party: esc(n.party), name: esc(n.name) })); break;
+      // A custom encounter's effect. The enemy's numbers stay hidden from players.
+      case "fx":
+        if (n.side === "us") lines.push(loc(n.stat === "hp" ? "FxHP" : "FxMorale", { name: esc(n.name), army: army("us"), n: n.delta > 0 ? `+${n.delta}` : `−${-n.delta}` }));
+        else lines.push(loc(n.delta < 0 ? "OngoingThem" : "FxThemUp", { name: esc(n.name), army: army(n.side) }));
+        break;
+      case "over": lines.push(loc("Over", { name: esc(n.name) })); break;
       case "necro":
         lines.push(loc(n.partial ? "NecroWounded" : n.collapse ? "NecroLast" : "NecroSlain", { army: army(n.side) }));
         break;
@@ -66,7 +72,8 @@ export function newsLines(b, items = []) {
         break;
     }
   }
-  return lines;
+  // The same line twice says nothing more (an encounter that hurts the enemy's HP and Morale reads "tears into" once).
+  return [...new Set(lines)];
 }
 
 /** The news lines as a chat block, or "" when there is nothing to say. */
@@ -135,7 +142,7 @@ export async function postClash(b, result, rolls, drawn = null, news = [], start
     ${section(loc("ClashOutcome"))}
     ${row(statLine(b.sides.us, "us", "hp"), statLine(b.sides.them, "them", "hp"))}
     ${row(statLine(b.sides.us, "us", "morale"), statLine(b.sides.them, "them", "morale"))}
-    ${drawn ? `<div class="tides-card-drawn" style="${CC.drawnHead}">${loc("Drawn")}</div><div style="${CC.enc}">${encounterBlock(drawn)}</div>` : ""}
+    ${drawn ? `<div class="tides-card-drawn" style="${CC.drawnHead}">${loc("Drawn")}</div><div style="${CC.enc}">${encounterBlock(drawn, b)}</div>` : ""}
     ${b.ended ? `<div class="tides-card-ended" style="${CC.ended}">${esc(endText(b))}</div>` : ""}
   </div>`;
   return ChatMessage.create({ speaker: { alias: game.i18n.localize("TIDES.Name") }, content, rolls: rolls ?? [], sound: rolls?.length ? CONFIG.sounds.dice : undefined });

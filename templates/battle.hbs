@@ -108,6 +108,11 @@
         {{#if e.meta}}<span class="tides-enc-meta">{{e.meta}}</span>{{/if}}
       </header>
       <p class="tides-enc-text">{{e.text}}</p>
+      {{#if e.outcomes.length}}
+      <ul class="tides-enc-outcomes">
+        {{#each e.outcomes as |o|}}<li class="tides-out-{{o.key}}"><b>{{o.label}}:</b> {{o.text}}</li>{{/each}}
+      </ul>
+      {{/if}}
       {{#each e.lines as |l|}}<p class="tides-enc-line"><i class="fa-solid fa-hourglass-half"></i> {{l}}</p>{{/each}}
       <div class="tides-enc-actions">
         {{#if e.canChoose}}
@@ -187,6 +192,8 @@
       <select name="usSource">{{#each setup.us as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}</select></div>
     <div class="tides-row"><label>{{localize "TIDES.Calculator.Them"}}</label>
       <select name="themSource">{{#each setup.them as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}</select></div>
+    <div class="tides-row"><label>{{localize "TIDES.Sets.Label"}} <i class="fa-solid fa-circle-info" data-tooltip="{{localize "TIDES.Sets.LabelHint"}}"></i></label>
+      <select name="encSet">{{#each setup.sets as |o|}}<option value="{{o.value}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}</select></div>
     <p class="tides-note">{{localize "TIDES.Battle.DefencesNote"}}</p>
     {{/if}}
     <footer class="tides-controls">

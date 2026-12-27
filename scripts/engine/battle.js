@@ -2,14 +2,14 @@
 // Plain JavaScript, no Foundry code. Every function changes the battle object it is given and writes to battle.ledger.
 // Dice are never rolled here: the caller passes the d20 results (Foundry Rolls in the module, random numbers in tests).
 import { buildArmy, hpRollBonus, moraleRollBonus, isMindless, hasWalls, activeDefences, mergeTroops, armyHP, troopMorale } from "./army.js";
-import { ENCOUNTER_BY_ID, ENCOUNTERS, KIND_WEIGHTS } from "./encounters.js";
+import { KIND_WEIGHTS, defOf, poolDefs, effectTarget, hasEffects, EFFECT_KEYS } from "./encounters.js";
 import { BONUS_GAP_CAP, DETACHMENT_DC } from "./tables.js";
 
 export const SIDES = ["us", "them"];
 const other = side => (side === "us" ? "them" : "us");
 
 /** Start a battle. `us` is the party's army, `them` the enemy. Either may be the defender (isDefender). */
-export function createBattle({ name = "Battle", us, them, weights } = {}) {
+export function createBattle({ name = "Battle", us, them, weights, pool = null, customDefs = null } = {}) {
   const b = {
     version: 1,
     name,
@@ -26,6 +26,9 @@ export function createBattle({ name = "Battle", us, them, weights } = {}) {
     noRiseUntil: 0,
     weights: { ...KIND_WEIGHTS, ...(weights ?? {}) },
     nextUid: 1,
+    // The encounter set: ids it draws from (null = every built-in), and copies of its custom encounters.
+    pool: Array.isArray(pool) ? [...pool] : null,
+    customDefs: customDefs ? JSON.parse(JSON.stringify(customDefs)) : {},
     ledger: []
   };
   log(b, `Battle begins: ${b.sides.us.name} (HP ${b.sides.us.hp}, Morale ${fmtM(b.sides.us.morale)}) against ${b.sides.them.name} (HP ${b.sides.them.hp}, Morale ${fmtM(b.sides.them.morale)}).`);
@@ -197,7 +200,7 @@ export function drawEncounter(b, kindRoll, pickRoll, opts = {}) {
   const total = order.reduce((s, k) => s + (b.weights[k] ?? 0), 0) || 1;
   let acc = 0, kind = "W";
   for (const k of order) { acc += (b.weights[k] ?? 0) / total; if (kindRoll < acc) { kind = k; break; } }
-  const pool = k => ENCOUNTERS.filter(d => d.kind === k && isEligible(b, d));
+  const pool = k => poolDefs(b).filter(d => d.kind === k && isEligible(b, d));
   let list = pool(kind);
   if (!list.length) list = order.flatMap(pool);
   if (!list.length) return null;
@@ -210,7 +213,7 @@ export function drawEncounter(b, kindRoll, pickRoll, opts = {}) {
 
 /** Put a specific encounter into play (also used when the GM picks one). opts.target for W5: "us" | "them". */
 export function addEncounter(b, id, opts = {}) {
-  const def = ENCOUNTER_BY_ID[id];
+  const def = defOf(b, id);
   if (!def) throw new Error(`Unknown encounter ${id}`);
   const e = { uid: `e${b.nextUid++}`, id, name: def.name, kind: def.kind, drawnRound: b.round, status: "open" };
   b.encounters.push(e);
@@ -218,6 +221,7 @@ export function addEncounter(b, id, opts = {}) {
   const { us, them } = b.sides;
   if (def.timer) e.fireRound = b.round + def.timer;
   if (def.ticks) e.ticks = def.ticks;
+  if (def.custom) { startCustom(b, e, def); return e; }
   switch (id) {
     case "T2": {
       e.suppressed = activeDefences(us).includes("gatehouse") ? ["gatehouse"] : activeDefences(us).filter(d => d === "palisade" || d === "stoneWalls");
@@ -246,7 +250,7 @@ export function engage(b, partyId, uid, { shortcut = false } = {}) {
   const e = b.encounters.find(x => x.uid === uid);
   if (!party || !e) throw new Error("Unknown party or encounter");
   if (!activeStatuses.has(e.status) || e.status === "paused") throw new Error(`${e.name} can't be engaged now (${e.status})`);
-  const def = ENCOUNTER_BY_ID[e.id];
+  const def = defOf(b, e.id);
   if (!def.challenge) throw new Error(`${e.name} is not something the party can engage`);
   if (party.target) {
     const old = b.encounters.find(x => x.uid === party.target);
@@ -290,11 +294,17 @@ export function addPartyGroup(b, name) {
 export function resolveEncounter(b, uid, outcome, opts = {}) {
   const e = b.encounters.find(x => x.uid === uid);
   if (!e) throw new Error("Unknown encounter");
-  const def = ENCOUNTER_BY_ID[e.id];
+  const def = defOf(b, e.id);
   const party = b.parties.find(p => p.target === uid);
   if (party && party.travel > 0 && !opts.force) throw new Error(`${party.name} hasn't arrived yet`);
   log(b, `"${e.name}": ${outcome.toUpperCase()}${opts.byName ? ` (${opts.byName})` : ""}.`);
   if (party) { party.target = null; party.travel = 0; }
+  if (def.custom) {
+    applyEffects(b, def.results?.[outcome], `"${e.name}": ${outcome}`, e.name);
+    if (outcome === "failure") { e.status = "open"; delete e.engagedBy; }
+    else { e.status = "resolved"; e.outcome = outcome; clearEncounterMods(b, e); }
+    return e;
+  }
   if (outcome === "failure") {
     // A Threat keeps applying. An Opportunity's window keeps running.
     e.status = "open"; delete e.engagedBy;
@@ -352,8 +362,63 @@ function clearEncounterMods(b, e) {
   }
 }
 
+// ---------------------------------------------------------------- custom encounters (the GM's own, encounters.js)
+
+/** Apply plain effects { usHP, usMorale, themHP, themMorale }. Each change goes to the news, for the chat card. */
+function applyEffects(b, fx, why, name) {
+  if (!hasEffects(fx)) return;
+  for (const k of EFFECT_KEYS) {
+    const n = Math.trunc(Number(fx[k]) || 0);
+    if (!n || b.ended) continue;
+    const [side, stat] = effectTarget(k);
+    const delta = stat === "hp" ? changeHP(b, side, n, why) : changeMorale(b, side, n, why);
+    if (delta) news(b, { type: "fx", name: name ?? why, side, stat, delta });
+  }
+}
+
+/** The d20 bonuses a custom encounter gives while it's on the board. */
+function customMods(b, e, def) {
+  const r = def.rollMod ?? {};
+  for (const side of SIDES) {
+    const hpRoll = Number(r[`${side}HP`]) || 0, moraleRoll = Number(r[`${side}Morale`]) || 0;
+    if (hpRoll || moraleRoll) b.sides[side].mods.push({ key: e.uid, label: def.name, hpRoll, moraleRoll });
+  }
+}
+
+/** A custom encounter comes up: its effects now, its d20 bonuses, and how long it lasts. */
+function startCustom(b, e, def) {
+  applyEffects(b, def.now, def.name, def.name);
+  customMods(b, e, def);
+  if (def.duration) e.endRound = b.round + def.duration - 1;
+  // Nothing to deal with and nothing that keeps it going: it's over as soon as it happens (like a Twist).
+  const lasts = def.challenge || def.timer || def.duration || hasEffects(def.ongoing) || hasEffects(def.rollMod) || (def.kind === "O");
+  if (!lasts) { e.status = "resolved"; e.outcome = "happened"; }
+}
+
+/** End of round for a custom encounter: its every-round effects, then its timer and its duration. */
+function endRoundCustom(b, e, def) {
+  if (hasEffects(def.ongoing)) applyEffects(b, def.ongoing, def.name, def.name);
+  if (b.ended) return;
+  if (def.timer && e.fireRound != null && b.round >= e.fireRound && activeStatuses.has(e.status)) {
+    e.status = "resolved"; e.outcome = "struck";
+    clearEncounterMods(b, e);
+    news(b, { type: "strike", id: e.id, name: e.name });
+    for (const p of b.parties) if (p.target === e.uid) { p.target = null; p.travel = 0; }
+    applyEffects(b, def.strike, `${def.name} strikes`, def.name);
+    return;
+  }
+  if (e.endRound != null && b.round >= e.endRound && activeStatuses.has(e.status)) {
+    e.status = "resolved"; e.outcome = "over";
+    clearEncounterMods(b, e);
+    for (const p of b.parties) if (p.target === e.uid) { p.target = null; p.travel = 0; }
+    log(b, `"${e.name}" is over.`);
+    news(b, { type: "over", name: e.name });
+  }
+}
+
 function reapplyEncounterMods(b, e) {
-  const def = ENCOUNTER_BY_ID[e.id];
+  const def = defOf(b, e.id);
+  if (def.custom) return customMods(b, e, def);
   if (e.id === "T5" || e.id === "T6") b.sides.them.mods.push({ key: e.uid, label: def.name, hpRoll: 2 });
   if (e.id === "T2" && e.suppressed?.length) b.sides.us.suppressedDefences.push(...e.suppressed);
 }
@@ -371,7 +436,7 @@ export function sendDetachment(b, officerId, uid, total) {
   const e = b.encounters.find(x => x.uid === uid);
   if (!o || !e) throw new Error("Unknown officer or encounter");
   if (o.status !== "ready") throw new Error(`${o.name} is ${o.status}`);
-  if (!ENCOUNTER_BY_ID[e.id].detachable) throw new Error(`Soldiers can't take on "${e.name}"`);
+  if (!defOf(b, e.id).detachable) throw new Error(`Soldiers can't take on "${e.name}"`);
   if (e.status !== "open") throw new Error(`"${e.name}" is ${e.status}`);
   if (e.id === "W5" && e.target !== "us") throw new Error("That monster is the enemy's problem");
   o.status = "busy";
@@ -579,15 +644,16 @@ export function endRound(b) {
       continue;
     }
     if (!activeStatuses.has(e.status)) continue;
-    const def = ENCOUNTER_BY_ID[e.id];
-    switch (e.id) {
+    const def = defOf(b, e.id);
+    if (def.custom) endRoundCustom(b, e, def);
+    else switch (e.id) {
       case "T1": news(b, { type: "ongoing", name: e.name, side: "us", stat: "hp", n: -changeHP(b, "us", -1, "Breakthrough") }); break;
       case "U3": news(b, { type: "ongoing", name: e.name, side: "us", stat: "hp", n: -changeHP(b, "us", -2, "Abomination") }); break;
       case "U4": news(b, { type: "ongoing", name: e.name, side: "us", stat: "morale", n: -changeMorale(b, "us", -1, "the banshee's wail") }); break;
       case "W5": news(b, { type: "ongoing", name: e.name, side: e.target, stat: "hp", n: -changeHP(b, e.target, -1, "something wild") }); break;
       case "T4": news(b, { type: "ongoing", name: e.name, side: "us", stat: "morale", n: -changeMorale(b, "us", -1, "the village burns") }); if (--e.ticks <= 0) { e.status = "resolved"; e.outcome = "burned out"; } break;
     }
-    if (def.timer && e.fireRound != null && b.round >= e.fireRound && activeStatuses.has(e.status)) {
+    if (!def.custom && def.timer && e.fireRound != null && b.round >= e.fireRound && activeStatuses.has(e.status)) {
       e.status = "resolved"; e.outcome = "struck";
       news(b, { type: "strike", id: e.id, name: e.name });
       if (b.parties.some(p => p.target === e.uid)) for (const p of b.parties) if (p.target === e.uid) { p.target = null; p.travel = 0; }

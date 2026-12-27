@@ -229,7 +229,12 @@
 .tides-gm .tides-results { grid-column: 2; grid-row: 2; }
 .tides-gm[data-tab="battle"] .tides-armies,
 .tides-gm[data-tab="battle"] .tides-results,
-.tides-gm[data-tab="armies"] .tides-battle-body { display: none; }
+.tides-gm[data-tab="armies"] .tides-battle-body,
+.tides-gm[data-tab="battle"] .tides-encs,
+.tides-gm[data-tab="armies"] .tides-encs,
+.tides-gm[data-tab="encounters"] .tides-battle-body,
+.tides-gm[data-tab="encounters"] .tides-armies,
+.tides-gm[data-tab="encounters"] .tides-results { display: none; }
 .tides-of-battle .tides-preview-note { margin: 0; padding: 4px 8px; font-style: italic; color: var(--tides-ink-soft); background: rgba(47, 58, 74, 0.12); border-radius: 4px; }
 
 .tides-of-battle .tides-officers { display: grid; grid-template-columns: 1fr 4.5em; gap: 3px 6px; }
@@ -358,3 +363,48 @@
 .tides-of-battle .tides-sheet-list li { margin: 1px 0; }
 .tides-of-battle .tides-sheet-label { color: var(--tides-ink-soft); }
 .tides-of-battle .tides-army-sheet .tides-none { margin: 2px 0; font-style: italic; color: var(--tides-ink-soft); }
+
+/* ---------------- Encounter results (0.8.0): what Success, Partial and Failure do ---------------- */
+.tides-of-battle .tides-enc-outcomes { margin: 3px 0 2px; padding: 0; list-style: none; font-size: 0.88em; }
+.tides-of-battle .tides-enc-outcomes li { margin: 1px 0; padding: 0 6px; border-left: 3px solid var(--tides-line); }
+.tides-of-battle .tides-out-success { border-left-color: #2e6b2e !important; }
+.tides-of-battle .tides-out-partial { border-left-color: #b8892a !important; }
+.tides-of-battle .tides-out-failure { border-left-color: #7a1f12 !important; }
+.tides-of-battle .tides-out-success b { color: #2e6b2e; }
+.tides-of-battle .tides-out-partial b { color: #8a6a12; }
+.tides-of-battle .tides-out-failure b { color: #7a1f12; }
+
+/* ---------------- The Encounters tab (0.8.0): the encounter list or the sets, then the chosen one ---------------- */
+.tides-gm .tides-encs { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 10px; min-height: 0; overflow: hidden; }
+.tides-of-battle .tides-enc-switch { flex: 0 0 auto; display: flex; gap: 0; border: 1px solid var(--tides-line); border-radius: 5px; overflow: hidden; }
+.tides-of-battle .tides-enc-switch-btn { flex: 1 1 0; min-height: 28px; margin: 0; border: none; border-radius: 0; font-weight: bold; color: var(--tides-ink-soft); background: rgba(255, 250, 235, 0.35); cursor: pointer; }
+.tides-of-battle .tides-enc-switch-btn + .tides-enc-switch-btn { border-left: 1px solid var(--tides-line); }
+.tides-of-battle .tides-enc-switch-btn.active { color: #fff; text-shadow: 0 1px 2px #000; background-color: #6b4a2b; background-image: var(--rpg-ui-button-big, linear-gradient(#8a6038, #5a3c20)); background-size: 100% 100%; }
+.tides-of-battle .tides-enc-group { margin: 6px 0 2px; padding: 0 2px 1px; font-size: 0.78em; font-weight: bold; text-transform: uppercase; letter-spacing: 0.04em; color: var(--tides-ink-soft); border-bottom: 1px solid var(--tides-line); list-style: none; }
+.tides-of-battle .tides-enc-group:first-child { margin-top: 0; }
+.tides-of-battle .tides-enc-icon-T { color: #7a1f12; }
+.tides-of-battle .tides-enc-icon-O { color: #2e6b2e; }
+.tides-of-battle .tides-enc-icon-W { color: #555; }
+.tides-of-battle .tides-army-tag.tides-tag-mine { background: #6b4a2b; }
+.tides-of-battle .tides-locked { display: inline-flex; align-items: center; justify-content: center; opacity: 0.55; cursor: help; }
+.tides-of-battle .tides-enc-summary { display: block; font-style: italic; }
+.tides-of-battle .tides-region-time { border-left-color: #2f3a4a; }
+.tides-of-battle .tides-region-time .tides-region-title i { color: #2f3a4a; }
+.tides-of-battle .tides-region-kind-T { border-left-color: #7a1f12; }
+.tides-of-battle .tides-region-kind-O { border-left-color: #2e6b2e; }
+.tides-of-battle .tides-region-kind-W { border-left-color: #555; }
+.tides-of-battle .tides-region-kind-T .tides-region-title i { color: #7a1f12; }
+.tides-of-battle .tides-region-kind-O .tides-region-title i { color: #2e6b2e; }
+.tides-of-battle .tides-set-n { margin-left: auto; font-size: 0.85em; color: var(--tides-ink-soft); }
+.tides-of-battle .tides-set-count { margin: 4px 0; font-style: italic; color: var(--tides-ink-soft); }
+.tides-of-battle .tides-set-quick { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.tides-of-battle .tides-set-quick .tides-button { flex: 0 0 auto; width: auto; }
+.tides-of-battle .tides-enc-textlabel { display: block; margin: 6px 0 2px; }
+.tides-of-battle .tides-enc-form textarea { width: 100%; min-height: 4em; resize: vertical; font-family: inherit; color: var(--tides-ink); background: rgba(255, 252, 242, 0.85); border: 1px solid var(--tides-line); border-radius: 3px; }
+.tides-of-battle .tides-fx-table { display: grid; grid-template-columns: minmax(8em, 1fr) repeat(4, minmax(4.2em, 5.5em)); gap: 3px 6px; align-items: center; }
+.tides-of-battle .tides-fx-table.tides-fx-one { grid-template-columns: repeat(4, minmax(4.2em, 5.5em)); margin-top: 3px; }
+.tides-of-battle .tides-fx-col { font-size: 0.78em; font-weight: bold; text-align: center; color: var(--tides-ink-soft); line-height: 1.1; }
+.tides-of-battle .tides-fx-table input { width: 100%; text-align: center; }
+.tides-of-battle .tides-enc-result { margin: 6px 0 8px; padding-left: 8px; border-left: 3px solid var(--tides-line); }
+.tides-of-battle .tides-enc-result input[type="text"] { width: 100%; }
+.tides-of-battle .tides-fx-words { font-size: 0.88em; color: var(--tides-ink-soft); }

@@ -489,3 +489,68 @@ test("Split groups rejoin when free; the party itself can't; new ids stay unique
   const g4 = E.addPartyGroup(b, "Group 4");
   assert.notEqual(g4, g3);
 });
+
+// ---------------------------------------------------------------- custom encounters and encounter sets
+
+const custom = (over = {}) => E.normalizeCustom({ id: "c1", name: "Rockslide", kind: "T", challenge: "fight", distance: 0, ...over });
+
+test("Every built-in the party can take on has Success / Partial / Failure text", () => {
+  for (const d of E.ENCOUNTERS) {
+    if (!d.challenge) continue;
+    for (const k of ["success", "partial", "failure"]) assert.ok(d.outcomes?.[k], `${d.id} ${k}`);
+  }
+});
+
+test("An encounter set limits the draw; custom encounters can be drawn and resolved", () => {
+  const c = custom({ now: { usHP: -1 }, results: { success: { themMorale: -2 }, failure: { usMorale: -1 } } });
+  const b = E.createBattle({ us: village(), them: raiders(), pool: ["c1", "O3"], customDefs: { c1: c } });
+  for (let i = 0; i < 20; i++) {
+    const e = E.drawEncounter(b, Math.random(), Math.random());
+    if (e) { assert.ok(["c1", "O3"].includes(e.id), e.id); E.dismissEncounter(b, e.uid); }
+  }
+  const hp = b.sides.us.hp, m = b.sides.them.morale, um = b.sides.us.morale;
+  const e = E.addEncounter(b, "c1");
+  assert.equal(b.sides.us.hp, hp - 1, "now: us -1 HP");
+  E.resolveEncounter(b, e.uid, "failure");
+  assert.equal(b.sides.us.morale, um - 1, "failure: us -1 Morale");
+  assert.equal(e.status, "open", "failure leaves it on the board");
+  E.resolveEncounter(b, e.uid, "success");
+  assert.equal(b.sides.them.morale, m - 2, "success: the enemy -2 Morale");
+  assert.equal(e.status, "resolved");
+});
+
+test("Custom encounters: every-round effects, d20 bonuses, timers and duration", () => {
+  const defs = {
+    c1: custom({ ongoing: { usHP: -1 }, rollMod: { themHP: 2 } }),
+    c2: custom({ id: "c2", name: "Dragon", timer: 1, strike: { usMorale: -3 } }),
+    c3: custom({ id: "c3", name: "Fog", kind: "W", challenge: "", duration: 2, rollMod: { usMorale: -1, themMorale: -1 } }),
+    c4: custom({ id: "c4", name: "Cheer", kind: "W", challenge: "", now: { usMorale: 1 } })
+  };
+  const b = E.createBattle({ us: village(), them: raiders(), pool: Object.keys(defs), customDefs: defs });
+  const e1 = E.addEncounter(b, "c1");
+  assert.equal(E.hpRollBonus(b.sides.them, b.sides.us).parts.find(p => p.label === "Rockslide")?.value, 2);
+  const hp = b.sides.us.hp;
+  E.endRound(b);
+  assert.equal(b.sides.us.hp, hp - 1, "ongoing -1 HP");
+  E.resolveEncounter(b, e1.uid, "partial");
+  assert.ok(!b.sides.them.mods.some(m => m.key === e1.uid), "the bonus ends with it");
+
+  const m = b.sides.us.morale;
+  const e2 = E.addEncounter(b, "c2");
+  E.endRound(b);
+  assert.equal(e2.status, "open", "a 1-round timer strikes at the end of the next round");
+  E.endRound(b);
+  assert.equal(e2.status, "resolved");
+  assert.equal(b.sides.us.morale, m - 3, "the strike");
+
+  const e3 = E.addEncounter(b, "c3");
+  assert.ok(b.sides.us.mods.some(x => x.key === e3.uid && x.moraleRoll === -1));
+  E.endRound(b);
+  assert.equal(e3.status, "open", "lasts 2 rounds");
+  E.endRound(b);
+  assert.equal(e3.status, "resolved");
+  assert.ok(!b.sides.us.mods.some(x => x.key === e3.uid));
+
+  const e4 = E.addEncounter(b, "c4");
+  assert.equal(e4.status, "resolved", "a one-off Twist is over at once");
+});

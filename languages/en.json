@@ -141,6 +141,10 @@
       "HolyUntil": "<b>The ground is partly consecrated.</b> The dead will not rise until the end of round {n}.",
       "Expired": "<b>{name}</b>: the chance has passed.",
       "Arrives": "<b>{party}</b> arrive at <b>{name}</b>.",
+      "FxHP": "<b>{name}</b>: {army} {n} HP.",
+      "FxMorale": "<b>{name}</b>: {army} {n} Morale.",
+      "FxThemUp": "<b>{name}</b> strengthens {army}.",
+      "Over": "<b>{name}</b> is over.",
       "NecroSlain": "<b>A necromancer falls!</b> Its share of {army} crumbles to dust.",
       "NecroLast": "<b>The last necromancer falls!</b> {army} collapses.",
       "NecroWounded": "A necromancer is wounded and flees, and part of {army} falters.",
@@ -218,7 +222,8 @@
       "Title": "Tides of Battle (GM)",
       "Tab": {
         "battle": "Battle",
-        "armies": "Armies"
+        "armies": "Armies",
+        "encounters": "Encounters"
       },
       "ToArmies": "Go to the Armies tab"
     },
@@ -285,7 +290,9 @@
       "Done": {
         "slay": "the commander is slain",
         "capture": "the commander is captured"
-      }
+      },
+      "NoOutcomeText": "As the GM decides.",
+      "LastsUntil": "Lasts until the end of round {n}."
     },
     "Armies": {
       "Add": "Add Army",
@@ -333,6 +340,121 @@
       "EffHP": "HP contest {n}",
       "EffMorale": "Morale contest {n}",
       "Cha": "Commander's Charisma"
+    },
+    "Encs": {
+      "ListTab": "Encounters",
+      "Add": "Add Encounter",
+      "New": "New encounter",
+      "Empty": "No encounters.",
+      "Placeholder": "Choose an encounter to read it. The built-in ones are locked: press Duplicate to make your own version. Add Encounter starts a new one.",
+      "BuiltIn": "Built-in",
+      "BuiltInHint": "A built-in encounter, with its own special rules. It can't be changed: Duplicate it to make your own version, or leave it out of an encounter set.",
+      "BuiltInNote": "Built-in: its special rules can't be edited. Duplicate it to make your own version (its plain effects are copied; its special rules are not).",
+      "DuplicateHint": "Make your own copy to edit",
+      "Locked": "Built-in (locked)",
+      "Custom": "yours",
+      "NoText": "No description yet.",
+      "NoChallenge": "Nothing to take on",
+      "DetachableShort": "soldiers can take it on",
+      "EditIntro": "Every change is saved straight away. Numbers are changes: -1 is a loss, +2 a gain. Leave a box at 0 for no change.",
+      "RegionWhat": "The encounter",
+      "RegionTime": "Timing",
+      "RegionEffects": "Effects",
+      "RegionResults": "Results",
+      "Kind": "Kind",
+      "Tag": "Can come up",
+      "TagHint": "When it can be drawn: in any battle, only against a living or an undead enemy, or only when someone holds walls.",
+      "TagLong": {
+        "any": "In any battle",
+        "living": "Only against a living enemy",
+        "undead": "Only against an undead enemy",
+        "siege": "Only in a siege (walls)"
+      },
+      "TagShort": {
+        "living": "living enemies",
+        "undead": "undead enemies",
+        "siege": "sieges"
+      },
+      "Challenge": "The party's challenge",
+      "ChallengeHint": "How the party deals with it. Pick \"Nothing to take on\" for something that just happens, like a Twist.",
+      "Distance": "Distance",
+      "DistanceHint": "Close: there now. Across the field: 1 round to get there. Behind enemy lines: 2 rounds.",
+      "Detachable": "Soldiers can take it on (an officer's detachment)",
+      "Text": "What happens (players read this)",
+      "TextPlaceholder": "A ballista crew sets up on the hill...",
+      "Window": "Open for (rounds)",
+      "WindowHint": "An Opportunity's window: how many rounds the party has to take it. Leave empty to keep it open until it's taken.",
+      "Timer": "Strikes after (rounds)",
+      "TimerHint": "Unless it's dealt with, it strikes at the end of this many rounds after it comes up (1 = the end of next round). Leave empty for no timer.",
+      "Duration": "Lasts (rounds)",
+      "DurationHint": "It ends on its own after this many rounds, counting the round it comes up. Leave empty for: until it's dealt with.",
+      "EffectsIntro": "What it does to each army. The d20 row adds to that army's contest rolls while it's on the board.",
+      "ResultsIntro": "What the GM's Success, Partial and Failure buttons do. The words show on the encounter card and in chat. Success and Partial end the encounter; Failure applies its numbers and leaves it on the board.",
+      "ResultPlaceholder": "What this result means, in a few words",
+      "Row": {
+        "now": "When it comes up",
+        "ongoing": "Every round",
+        "rollMod": "d20 bonus",
+        "strike": "When it strikes"
+      },
+      "RowHint": {
+        "now": "Once, as soon as it's drawn.",
+        "ongoing": "At the end of every round until it's dealt with (or its time is up).",
+        "rollMod": "Added to that army's HP or Morale contest roll while it's on the board.",
+        "strike": "Once, when the timer runs out and it hasn't been dealt with."
+      },
+      "Fx": {
+        "usHP": "Our HP",
+        "usMorale": "Our Morale",
+        "themHP": "Enemy HP",
+        "themMorale": "Enemy Morale"
+      },
+      "Group": {
+        "T": "Threats",
+        "O": "Opportunities",
+        "W": "Twists"
+      },
+      "WindowOpen": "Open until it's taken.",
+      "WindowN": "Open for {n} round(s).",
+      "TimerN": "Strikes after {n} round(s) unless dealt with.",
+      "DurationN": "Lasts {n} round(s).",
+      "InSets": "In encounter sets:",
+      "AddToSet": "Add to a set…",
+      "AddToSetPrompt": "Add <b>{name}</b> to which encounter set?",
+      "AddToSetOk": "Add",
+      "AlreadyIn": "already in it",
+      "Added": "{name} added to {set}.",
+      "DeleteTitle": "Delete encounter",
+      "Search": "Search",
+      "Mine": "Yours",
+      "MineHint": "One of your own encounters: you can edit or delete it."
+    },
+    "Sets": {
+      "Tab": "Sets",
+      "Add": "Add Set",
+      "NewSet": "New encounter set",
+      "NewSetOption": "A new set…",
+      "Empty": "No encounter sets yet. A set is the encounters one kind of battle draws from: press Add Set.",
+      "Placeholder": "Choose a set to see its encounters, or press Add Set. When you start a battle, you pick which set it draws from.",
+      "Count": "{n} encounters",
+      "CountLong": "{n} encounters in this set. Each round's encounter is drawn from these (only those that fit the battle).",
+      "NoneYet": "Empty",
+      "NoneOfKind": "None",
+      "EditIntro": "Tick the encounters this set uses. Every change is saved straight away.",
+      "AllBuiltIn": "All built-in",
+      "AllCustom": "All of mine",
+      "None": "None",
+      "Use": "Use for next battle",
+      "UseHint": "The Battle tab picks this set for the next battle",
+      "Picked": "{name} will be used for the next battle.",
+      "Next": "Next",
+      "PickedHint": "Picked for the next battle",
+      "DeleteTitle": "Delete encounter set",
+      "Label": "Encounters",
+      "LabelHint": "Which encounters this battle draws from: all the built-in ones, or one of your encounter sets (Encounters tab).",
+      "Option": "{name} ({n})",
+      "EmptyWarn": "That encounter set is empty: tick some encounters in it first (Encounters tab).",
+      "Default": "All built-in encounters"
     }
   }
 }
